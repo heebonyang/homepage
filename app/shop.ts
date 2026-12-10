@@ -4,7 +4,7 @@ export const ALBUM0 = {
   title: "양희본 0집",
   format: "CD",
   cover: "/images/album0.jpg",
-  price: 10000,
+  price: 20000,
   priceNote: "택배비 포함",
   stock: 369,
   total: 500, // 한정판 전체 수량

@@ -7,7 +7,8 @@
 // 처음 한 번: 편집기 위쪽에서 함수 'setup' 을 골라 실행 → 권한 허용. 그 뒤로는 자동으로 돌아감.
 
 const PROJECT = 'heebonyang';
-const PRICE = 10000; // CD 한 장 가격 (택배비 포함)
+// CD 한 장 가격 (택배비 포함): 관리자 '홈페이지 문구 › 주문 › 1장 가격'을 읽어 씀. 못 읽으면 아래 값
+const PRICE = 20000;
 const ADMIN_URL = 'https://heebonyang.web.app/admin';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 
@@ -57,6 +58,7 @@ function checkCdOrders() {
   });
   if (res.getResponseCode() !== 200) throw new Error('주문을 읽지 못했어요: ' + res.getContentText());
 
+  const unit = albumUnitPrice();
   const me = Session.getEffectiveUser().getEmail();
   JSON.parse(res.getContentText())
     .filter(function (row) { return row.document; })
@@ -72,7 +74,7 @@ function checkCdOrders() {
       };
       const no = row.document.name.split('/').pop();
       const qty = Number(val('qty')) || 1;
-      const amount = (qty * PRICE).toLocaleString('ko-KR') + '원';
+      const amount = (qty * unit).toLocaleString('ko-KR') + '원';
       const when = Utilities.formatDate(new Date(val('createdAt')), 'Asia/Seoul', 'yyyy.MM.dd HH:mm');
       const from = val('source') === 'shop' ? '홈페이지 음악 탭' : '0집 페이지';
       const lines = [
@@ -100,6 +102,14 @@ function checkCdOrders() {
 }
 
 // ── 공연 새 예매 ─────────────────────────────────────────────────
+// CD 1장 가격: 관리자 '홈페이지 문구' › 주문 › 1장 가격 (settings/albumPage 의 order.unitPrice). 손님이 주문서에서 본 금액과 같음
+function albumUnitPrice() {
+  const page = fsGet('/settings/albumPage');
+  const order = page && page.fields && page.fields.order && page.fields.order.mapValue.fields || {};
+  const p = order.unitPrice;
+  return Number(p && (p.integerValue || p.doubleValue)) || PRICE;
+}
+
 function fsGet(path) {
   const res = UrlFetchApp.fetch(BASE + path, {
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROJECT },

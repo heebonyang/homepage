@@ -15,6 +15,7 @@ import {
 import type { FirebaseServices } from "../firebase";
 import { ALBUM0, formatWon } from "../shop";
 import { loadSettings, SETTINGS_DOC } from "../siteSettings";
+import { loadPage } from "../home/pageContent";
 
 // 0집 CD 계좌이체 주문 (홈페이지 주문서에서 들어옴. 예전 0집 페이지 heebonmd.web.app 주문도 같은 곳)
 // 입금 대기(new) → 입금 확인(paid, 남은 수량이 줄어듦) → 발송 완료(shipped). 입금 대기에서만 취소(canceled) 가능.
@@ -58,7 +59,7 @@ function when(t?: Timestamp) {
 }
 
 // 택배 접수용 CSV (엑셀에서 한글이 깨지지 않도록 BOM 포함)
-function downloadCsv(orders: Order[]) {
+function downloadCsv(orders: Order[], unit: number) {
   const head = ["주문일시", "상태", "이름", "연락처", "주소", "수량", "금액", "입금자명", "요청사항", "송장번호"];
   const rows = orders.map((o) => [
     when(o.createdAt),
@@ -67,7 +68,7 @@ function downloadCsv(orders: Order[]) {
     o.phone,
     o.address,
     String(o.qty),
-    String(o.qty * ALBUM0.price),
+    String(o.qty * unit),
     o.depositor,
     o.memo,
     o.tracking ?? "",
@@ -83,17 +84,19 @@ function downloadCsv(orders: Order[]) {
 
 function OrderCard({
   order,
+  unit,
   busy,
   onAction,
 }: {
   order: Order;
+  unit: number;
   busy: boolean;
   onAction: (order: Order, action: "pay" | "unpay" | "ship" | "unship" | "cancel" | "restore" | "delete", tracking?: string) => void;
 }) {
   const [tracking, setTracking] = useState(order.tracking ?? "");
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const amount = order.qty * ALBUM0.price;
+  const amount = order.qty * unit;
   const nameMismatch = order.depositor.trim() !== order.name.trim();
 
   const copy = async () => {
@@ -205,6 +208,11 @@ function OrderCard({
 
 export default function OrdersManager({ fb }: { fb: FirebaseServices }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
+  // 1장 가격: 손님이 주문서에서 본 금액과 같게 관리자 '홈페이지 문구 › 주문 › 1장 가격'을 씀
+  const [unit, setUnit] = useState<number>(ALBUM0.price);
+  useEffect(() => {
+    loadPage().then((p) => setUnit(Number(p.order.unitPrice) || ALBUM0.price));
+  }, []);
   const [stock, setStock] = useState<number | null>(null);
   const [filter, setFilter] = useState<Status | "all">("new");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -239,7 +247,7 @@ export default function OrdersManager({ fb }: { fb: FirebaseServices }) {
   }, [orders]);
 
   const shown = (orders ?? []).filter((o) => filter === "all" || o.status === filter);
-  const waitingAmount = (orders ?? []).filter((o) => o.status === "new").reduce((sum, o) => sum + o.qty * ALBUM0.price, 0);
+  const waitingAmount = (orders ?? []).filter((o) => o.status === "new").reduce((sum, o) => sum + o.qty * unit, 0);
 
   const act = async (
     order: Order,
@@ -306,7 +314,7 @@ export default function OrdersManager({ fb }: { fb: FirebaseServices }) {
           <button
             type="button"
             disabled={shown.length === 0}
-            onClick={() => downloadCsv(shown)}
+            onClick={() => downloadCsv(shown, unit)}
             className="text-sm text-stone-500 underline underline-offset-4 disabled:opacity-40"
           >
             엑셀(CSV) 받기
@@ -338,7 +346,7 @@ export default function OrdersManager({ fb }: { fb: FirebaseServices }) {
       ) : (
         <ul className="grid gap-4">
           {shown.map((o) => (
-            <OrderCard key={o.id} order={o} busy={busyId === o.id} onAction={act} />
+            <OrderCard key={o.id} order={o} unit={unit} busy={busyId === o.id} onAction={act} />
           ))}
         </ul>
       )}

@@ -50,11 +50,11 @@ export const DEFAULT_PAGE: PageContent = {
     hiddenTrack: "어디에서도 들을 수 없는 히든 트랙 1곡 수록",
     signNote: "모든 CD에 직접 사인해서 보내드려요.",
     signDetail: "사인을 위해 비닐을 뜯어서 보내드려요.",
-    price: "10,000원 · 택배비 포함",
+    price: "20,000원 · 택배비 포함",
     buyButton: "음반 구매하기",
     coverImage: "/images/album0.jpg",
   },
-  order: { unitPrice: 10000, priceNote: "택배비 포함", maxQty: 10, bank: "신한은행 957-06-111158 양희본" },
+  order: { unitPrice: 20000, priceNote: "택배비 포함", maxQty: 10, bank: "신한은행 957-06-111158 양희본" },
   concert: {
     headline: "2027. 03. 27 토요일\n부산에서.",
     description: "0집의 노래들을 무대에서 직접 부릅니다.",

@@ -37,7 +37,7 @@ const GROUPS: { title: string; note?: string; fields: FieldDef[] }[] = [
       { path: "album.hiddenTrack", label: "히든 트랙 문구", hint: "비우면 숨김" },
       { path: "album.signNote", label: "사인 안내", hint: "구매 버튼 위에 강조, 비우면 숨김" },
       { path: "album.signDetail", label: "사인 작은 안내", hint: "예: 비닐을 뜯어서 보내드려요" },
-      { path: "album.price", label: "가격 표시", hint: "예: 10,000원 · 택배비 포함" },
+      { path: "album.price", label: "가격 표시", hint: "예: 20,000원 · 택배비 포함" },
       { path: "album.buyButton", label: "구매 버튼 글자" },
     ],
   },

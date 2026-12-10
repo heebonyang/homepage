@@ -43,7 +43,7 @@ export function BankCopy({ bank }: { bank: string }) {
 type Done = { no: string; amount: string; depositor: string; sign: string };
 
 export default function OrderForm({ page, stock, onClose }: { page: PageContent; stock: number | null; onClose: () => void }) {
-  const unit = Number(page.order.unitPrice) || 10000;
+  const unit = Number(page.order.unitPrice) || 20000;
   const maxQty = Math.max(1, Math.min(Number(page.order.maxQty) || 10, stock ?? 10));
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
