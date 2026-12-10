@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
-import { deleteDoc, doc, setDoc } from "firebase/firestore/lite";
+import { doc, setDoc } from "firebase/firestore/lite";
 import { getFirebase, type FirebaseServices } from "../firebase";
 import LiveOverlayLinks from "./LiveOverlayLinks";
 import LiveLettersManager from "./LiveLettersManager";
@@ -10,13 +10,13 @@ import OrdersManager from "./OrdersManager";
 import SandManager from "./SandManager";
 import AlbumPageEditor from "./AlbumPageEditor";
 import TicketsManager from "./TicketsManager";
-import { formatDate, HeartIcon, loadGuestbook, type GuestbookEntry } from "../Guestbook";
+import { loadGuestbook } from "../Guestbook";
 import { clickKey, loadClicks, thisMonth } from "../linkClicks";
 import { loadSettings, SETTINGS_DOC, type MusicLink } from "../siteSettings";
 
-type Section = "links" | "album" | "albumPage" | "orders" | "tickets" | "letters" | "sand" | "guestbook";
+type Section = "links" | "album" | "albumPage" | "orders" | "tickets" | "letters" | "sand";
 
-const SECTION_LABELS: Record<Section, string> = { links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록", guestbook: "예전 방명록" };
+const SECTION_LABELS: Record<Section, string> = { links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록" };
 
 function errorMessage(e: unknown) {
   const code = (e as { code?: string })?.code;
@@ -403,46 +403,13 @@ function ConfirmButton({ label, onConfirm }: { label: string; onConfirm: () => P
 
 function Dashboard({ fb }: { fb: FirebaseServices }) {
   const [section, setSection] = useState<Section>("orders");
-  const [guestbook, setGuestbook] = useState<GuestbookEntry[]>([]);
   const [notice, setNotice] = useState("");
   const [loadError, setLoadError] = useState(false);
 
-  const reload = useCallback(async () => {
-    const entries = await loadGuestbook();
-    // 방명록을 못 불러오면(null) 데이터베이스 연결 문제
-    setLoadError(entries === null);
-    setGuestbook(entries ?? []);
-  }, []);
-
+  // 데이터베이스 연결 확인 (예전 방명록을 한 번 읽어 봄, 못 읽으면 null)
   useEffect(() => {
-    reload();
-  }, [reload]);
-
-  const done = async (message: string) => {
-    setNotice(message);
-    await reload();
-  };
-
-  // 방명록 하트: 관리자만 남기고 취소할 수 있음 (firestore.rules 에서 liked 칸만 바꿀 수 있게 막음)
-  const toggleHeart = async (g: GuestbookEntry) => {
-    const liked = !g.liked;
-    setGuestbook((list) => list.map((x) => (x.id === g.id ? { ...x, liked } : x)));
-    try {
-      await setDoc(doc(fb.db, "guestbook", g.id), { liked }, { merge: true });
-    } catch (e) {
-      setGuestbook((list) => list.map((x) => (x.id === g.id ? { ...x, liked: g.liked } : x)));
-      setNotice(errorMessage(e));
-    }
-  };
-
-  const remove = async (path: string, id: string, label: string) => {
-    try {
-      await deleteDoc(doc(fb.db, path, id));
-      await done(`${label}을(를) 삭제했어요.`);
-    } catch (e) {
-      setNotice(errorMessage(e));
-    }
-  };
+    loadGuestbook().then((entries) => setLoadError(entries === null));
+  }, []);
 
   if (loadError) {
     return (
@@ -492,33 +459,6 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
 
       {section === "tickets" && <TicketsManager fb={fb} />}
 
-      {section === "guestbook" && (
-        <ul className="mt-8 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
-          {guestbook.length === 0 && <li className="p-5 text-stone-500">아직 방명록 글이 없어요.</li>}
-          {guestbook.map((g) => (
-            <li key={g.id} className="flex gap-4 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  <span className="font-medium text-stone-900">{g.name}</span>
-                  <span className="ml-2 text-stone-400 tabular-nums">{formatDate(g.createdAt)}</span>
-                </p>
-                <p className="mt-1 whitespace-pre-wrap break-words">{g.message}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleHeart(g)}
-                aria-pressed={!!g.liked}
-                aria-label={g.liked ? "하트 취소" : "하트 남기기"}
-                title={g.liked ? "하트 취소" : "하트 남기기"}
-                className={`self-start grid place-items-center w-10 h-10 -my-1 rounded-full hover:bg-rose-50 ${g.liked ? "text-rose-600" : "text-stone-300 hover:text-rose-600"}`}
-              >
-                <HeartIcon filled={!!g.liked} size={26} />
-              </button>
-              <ConfirmButton label="삭제" onConfirm={() => remove("guestbook", g.id, "방명록 글")} />
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
