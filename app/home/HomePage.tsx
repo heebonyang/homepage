@@ -8,6 +8,8 @@ import { useSiteSettings } from "../siteSettings";
 import { BRIDGE_SVG } from "./bridge";
 import Concert from "./Concert";
 import Live from "./Live";
+import LiveReplays from "./LiveReplays";
+import { DAY100_DAYS, useDay100 } from "./day100";
 import LiveLetter from "./LiveLetter";
 import Lounge from "./Lounge";
 import OrderForm from "./OrderForm";
@@ -21,6 +23,8 @@ export default function HomePage() {
   const loaded = usePage();
   const page = loaded ?? DEFAULT_PAGE;
   const stock = useAlbumStock();
+  const day100 = useDay100();   // Day 100 앱 기록 (DAY 번호 · 라이브 횟수 · 쉬는 날 · 다시보기)
+  const showDay = day100 && day100.day >= 1 && day100.day <= DAY100_DAYS;
   const artistLinks = (useSiteSettings()?.musicLinks ?? []).filter((l) => l.url);
   const soldOut = stock !== null && stock.stock <= 0;
   const [ordering, setOrdering] = useState(false);
@@ -96,12 +100,20 @@ export default function HomePage() {
                 </svg>
                 부산 광안리
               </span>
+              {showDay && (
+                <span className="dayline">
+                  <b className="serif">DAY {day100.day}</b>
+                  <small>/ {DAY100_DAYS}</small>
+                  {day100.liveCount > 0 && <em>라이브 {day100.liveCount}회</em>}
+                </span>
+              )}
             </div>
             {/* 저장된 문구를 불러오기 전에는 처음 값(예전 문구)이 잠깐 보이지 않게 숨겨 둠 (.hb.loading [data-cms]) */}
             <div data-cms className="live-cms">
-              <Live live={page.live} />
+              <Live live={page.live} restToday={!!day100?.restToday} />
             </div>
             <LiveLetter />
+            {day100 && <LiveReplays replays={day100.replays} />}
           </div>
         </div>
       </div>

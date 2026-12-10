@@ -64,6 +64,7 @@ npm run build   # out/ 폴더에 정적 사이트 생성 (검사도 함께 실�
 | `app/AlbumBanner.tsx`, `app/LimitedStock.tsx` | 0집 판매 배너 (남은 수량은 화면에 보이지 않고 품절·주문 가능 수량에만 씀) |
 | `app/Lounge.tsx`, `app/Guestbook.tsx` | 라운지: 공지와 방명록 (비밀번호로 직접 삭제, 이름 무지개색) |
 | `app/admin/AdminApp.tsx` | 관리자 페이지 (`/admin`, 구글 로그인) |
+| `app/home/day100.ts`, `app/home/LiveReplays.tsx` | Day 100 앱(프로젝트 `nonalcohol-f1fe7`) 기록을 읽어 LIVE 칸에 DAY 번호 · 라이브 횟수 · 쉬는 날 안내 · 다시보기 목록 (금주 기록은 보여 주지 않음) |
 | `app/firebase.ts` | Firebase 연결 (`/__/firebase/init.json`에서 설정을 읽음) |
 | `app/siteSettings.ts` | 머리글 · 링크 · 0집 수량 설정 (`settings/site`) |
 | `app/musicData.ts`, `app/notices.ts` | 음원 · 팀 · 공지 불러오기 (데이터베이스가 비면 코드의 기본값) |
