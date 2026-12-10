@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { deleteDoc, doc, setDoc } from "firebase/firestore/lite";
 import { getFirebase, type FirebaseServices } from "../firebase";
+import LiveOverlayLinks from "./LiveOverlayLinks";
 import LiveLettersManager from "./LiveLettersManager";
 import OrdersManager from "./OrdersManager";
 import SandManager from "./SandManager";
@@ -15,7 +16,7 @@ import { loadSettings, SETTINGS_DOC, type MusicLink } from "../siteSettings";
 
 type Section = "links" | "album" | "albumPage" | "orders" | "tickets" | "letters" | "sand" | "guestbook";
 
-const SECTION_LABELS: Record<Section, string> = { links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "사연 · 신청곡 · 레파토리", sand: "방명록", guestbook: "예전 방명록" };
+const SECTION_LABELS: Record<Section, string> = { links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록", guestbook: "예전 방명록" };
 
 function errorMessage(e: unknown) {
   const code = (e as { code?: string })?.code;
@@ -480,7 +481,12 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
 
       {section === "orders" && <OrdersManager fb={fb} />}
 
-      {section === "letters" && <LiveLettersManager fb={fb} />}
+      {section === "letters" && (
+        <>
+          <LiveOverlayLinks />
+          <LiveLettersManager fb={fb} />
+        </>
+      )}
 
       {section === "sand" && <SandManager fb={fb} />}
 
