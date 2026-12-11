@@ -25,7 +25,7 @@ export default function LiveOverlayLinks() {
     <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-5">
       <h2 className="font-bold text-stone-900">세로 라이브 현황표 (프리즘)</h2>
       <p className="mt-1 text-sm text-stone-500">
-        프리즘 › 위젯 › 웹 위젯에 주소를 붙여 넣으면 방송 화면에 <b className="text-stone-700">DAY · 금주 · 쉼표 · 라이브 횟수</b>가 떠요. 한 번 넣어 두면 매일 저절로 바뀌어요.
+        프리즘 › 위젯 › 웹 위젯에 주소를 붙여 넣으면 방송 화면에 <b className="text-stone-700">DAY · 쉼표 · 라이브 횟수</b>가 떠요. 한 번 넣어 두면 매일 저절로 바뀌어요.
       </p>
       <ul className="mt-4 grid gap-2">
         {LINKS.map((l) => {
@@ -47,7 +47,6 @@ export default function LiveOverlayLinks() {
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-stone-400">현황표에는 금주·쉼표 숫자도 나와요. 방송에서 빼고 싶으면 말해 주세요.</p>
     </section>
   );
 }
