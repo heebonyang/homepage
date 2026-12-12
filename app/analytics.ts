@@ -4,7 +4,7 @@ import { getFirebase } from "./firebase";
 
 // ── 유입 분석 (관리자 '유입 분석') ─────────────────────────────────────
 // 방문마다 문서를 쌓지 않고, 날짜별 문서 하나에 숫자만 +1 (무료 요금제 안에서, 익명으로)
-//   stats/<YYYY-MM-DD>      : v_<채널> 방문 · u_<채널> 그날 처음 온 방문자 · o_<채널> 주문서 열기 · s_<채널> 주문 제출
+//   stats/<YYYY-MM-DD>      : v_<채널> 방문 · u_<채널> 그날 처음 온 방문자 · s_<채널> 주문 (o_<채널> 주문서 열기는 12/12 에 세기 그만둠)
 //                            p_home · p_guest 들어온 페이지
 //   statsCamp/<꼬리표>      : 같은 숫자를 세로 라이브 회차(utm_campaign: day-1 … day-100)별로
 // 저장하는 것: 숫자뿐. IP·기기·계정 같은 개인정보는 저장하지 않음.
@@ -59,7 +59,6 @@ export const kstDay = (ms = Date.now()) => new Date(ms + KST).toISOString().slic
 const ATTR_KEY = "hb_src"; // { ch, camp, t }
 const ATTR_DAYS = 30;
 const SEEN_KEY = "hb_seen"; // 그날 처음 온 방문자 표시 (날짜)
-const OPEN_KEY = "hb_open"; // 그날 주문서를 처음 연 표시 (날짜)
 export const ADMIN_KEY = "hb_admin"; // 관리자로 로그인했던 브라우저
 
 function store(kind: "local" | "session") {
@@ -145,7 +144,7 @@ function readSaved(): Attr | null {
   }
 }
 
-// 저장된 채널만 읽음 (주문서 열기·제출 때)
+// 저장된 채널만 읽음 (주문 넣을 때)
 function savedAttr(): Attr {
   return readSaved() ?? { ch: "direct", camp: "", t: 0 };
 }
@@ -177,18 +176,6 @@ export function trackVisit(page: Page) {
   if (first) ls?.setItem(SEEN_KEY, today);
   getFirebase()
     .then((fb) => fb && bump(fb.db, a, first ? ["v", "u"] : ["v"], page))
-    .catch(() => {});
-}
-
-// 주문서를 펼쳤을 때 (하루 한 번)
-export function trackOrderOpen() {
-  if (typeof window === "undefined" || excluded()) return;
-  const ls = store("local");
-  const today = kstDay();
-  if (ls?.getItem(OPEN_KEY) === today) return;
-  ls?.setItem(OPEN_KEY, today);
-  getFirebase()
-    .then((fb) => fb && bump(fb.db, savedAttr(), ["o"]))
     .catch(() => {});
 }
 

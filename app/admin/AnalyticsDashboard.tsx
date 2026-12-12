@@ -187,11 +187,9 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
   const preStart = Object.keys(days).filter((d) => d < DAY100_START);
 
   const vis = sumMetric(total, "u");
-  const opened = sumMetric(total, "o");
   const sent = sumMetric(total, "s");
   const row = (chs: Channel[]) => ({
     u: chs.reduce((a, ch) => a + sumMetric(total, "u", ch), 0),
-    o: chs.reduce((a, ch) => a + sumMetric(total, "o", ch), 0),
     s: chs.reduce((a, ch) => a + sumMetric(total, "s", ch), 0),
   });
   const groupRows = GROUPS.map((g) => ({ ...g, ...row(g.channels), subs: g.channels.map((ch) => ({ ch, ...row([ch]) })) }));
@@ -201,7 +199,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
     .map(([id, c]) => {
       const n = /^day-(\d+)$/.exec(id)?.[1];
       const next = n ? trend[Number(n)] : undefined; // 라이브 다음 날
-      return { id, n: n ? Number(n) : null, u: sumMetric(c, "u"), o: sumMetric(c, "o"), s: sumMetric(c, "s"), next };
+      return { id, n: n ? Number(n) : null, u: sumMetric(c, "u"), s: sumMetric(c, "s"), next };
     })
     .sort((a, b) => (a.n ?? 1000) - (b.n ?? 1000) || a.id.localeCompare(b.id));
   const campLabel = (id: string) => `Day ${id.slice(4)}`;
@@ -247,17 +245,16 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
 
       {/* 퍼널 */}
       <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
-        <h3 className="font-bold text-violet-900">방문 → 주문서 → 주문</h3>
+        <h3 className="font-bold text-violet-900">방문 → 주문</h3>
         <div className="mt-4 grid gap-2">
           {[
             { label: "방문자", n: vis, w: 1 },
-            { label: "CD 주문서 열기", n: opened, w: vis ? opened / vis : 0 },
-            { label: "주문 제출", n: sent, w: vis ? sent / vis : 0 },
+            { label: "주문", n: sent, w: vis ? sent / vis : 0 },
           ].map((r, i) => (
             <div key={r.label} className="grid grid-cols-[7.5em_1fr_auto] items-center gap-3 text-sm">
               <span className="text-stone-600">{r.label}</span>
               <span className="h-6 rounded-md bg-violet-100">
-                <span className="block h-full rounded-md" style={{ width: `${Math.max(r.n ? 2 : 0, r.w * 100)}%`, background: VIOLET, opacity: 1 - i * 0.25 }} />
+                <span className="block h-full rounded-md" style={{ width: `${Math.max(r.n ? 2 : 0, r.w * 100)}%`, background: VIOLET, opacity: 1 - i * 0.35 }} />
               </span>
               <span className="w-24 text-right tabular-nums">
                 <b>{r.n.toLocaleString()}</b>
@@ -266,7 +263,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-stone-500">방문자는 하루에 한 번만 세요. 주문서·주문은 그 사람이 마지막으로 들어온 채널(30일)로 잡혀요.</p>
+        <p className="mt-3 text-xs text-stone-500">전환율 = 주문 ÷ 방문자. 방문자는 하루에 한 번만 세고, 주문은 그 사람이 마지막으로 들어온 채널(30일)로 잡혀요.</p>
       </section>
 
       {/* 네 묶음: 라이브 / 쇼츠 / 오프라인 / 직접 방문 · 기타 */}
@@ -280,7 +277,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
                   {g.label}
                 </span>
                 <span className="tabular-nums text-stone-600">
-                  방문 <b className="text-stone-900">{g.u}</b> · 주문서 {g.o} · 주문 {g.s} · 전환 <b className="text-violet-700">{pct(g.s, g.u)}</b>
+                  방문 <b className="text-stone-900">{g.u}</b> · 주문 {g.s} · 전환 <b className="text-violet-700">{pct(g.s, g.u)}</b>
                 </span>
               </div>
               <span className="h-3 rounded-full bg-stone-100">
@@ -359,7 +356,6 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
                 <tr className="text-left text-xs text-stone-500">
                   <th className="py-1 font-normal">회차</th>
                   <th className="py-1 text-right font-normal">방문자</th>
-                  <th className="py-1 text-right font-normal">주문서</th>
                   <th className="py-1 text-right font-normal">주문</th>
                   <th className="py-1 text-right font-normal">다음 날</th>
                 </tr>
@@ -372,7 +368,6 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
                     <tr key={r.id}>
                       <td className="py-1.5 font-medium text-stone-800">{campLabel(r.id)}</td>
                       <td className="py-1.5 text-right">{r.u}</td>
-                      <td className="py-1.5 text-right">{r.o}</td>
                       <td className="py-1.5 text-right">{r.s}</td>
                       <td className={`py-1.5 text-right ${nx?.spike ? "font-bold text-amber-600" : "text-stone-500"}`}>
                         {nx ? `${nx.u}명${lift !== null ? ` (${lift >= 0 ? "▲" : "▼"}${Math.abs(lift)}%)` : ""}` : "–"}
