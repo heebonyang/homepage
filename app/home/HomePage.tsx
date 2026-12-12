@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { trackOrderOpen, trackVisit } from "../analytics";
 import { useAlbumStock } from "../LimitedStock";
 import { INSTAGRAM_URL, MUSIC_PROFILE, YOUTUBE_URL } from "../music";
 import { recordClick } from "../linkClicks";
@@ -30,16 +31,25 @@ export default function HomePage() {
   const [ordering, setOrdering] = useState(false);
   const [ticketing, setTicketing] = useState(false);
 
+  // 유입 분석: 홈 방문 한 번 (관리자 '유입 분석')
+  useEffect(() => {
+    trackVisit("home");
+  }, []);
+
   // 예전 주소(#order, #ticket)로 들어오면 해당 구역을 펼침
   useEffect(() => {
     if (!loaded) return;
-    if (location.hash === "#order" && !soldOut) setOrdering(true);
+    if (location.hash === "#order" && !soldOut) {
+      setOrdering(true);
+      trackOrderOpen();
+    }
     if (location.hash === "#ticket" && loaded.concert.ticketOpen) setTicketing(true);
     if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
   }, [loaded, soldOut]);
 
   const openOrder = () => {
     setOrdering(true);
+    trackOrderOpen();
     setTimeout(() => document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
   const closeOrder = () => {

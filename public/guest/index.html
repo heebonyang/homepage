@@ -126,7 +126,7 @@ button{font:16px "Gowun Dodum",sans-serif;min-height:44px;padding:0 18px;border-
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,query,orderBy,limit,onSnapshot,serverTimestamp,doc,setDoc,increment,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,query,orderBy,limit,onSnapshot,serverTimestamp,doc,setDoc,increment,writeBatch,connectFirestoreEmulator} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ① Firebase 설정: Firebase Hosting 이 자동으로 주는 /__/firebase/init.json 에서 이 프로젝트(heebonyang)의 실제 값을 읽어 옴
 //    (메인 홈페이지와 같은 방식. 코드에 키를 적어 두지 않아도 되고, 값이 바뀌어도 그대로 맞음)
@@ -140,6 +140,32 @@ const TRACKS=[
 const MUSIC_DIR='/guest/music/';
 
 const db=getFirestore(initializeApp(firebaseConfig));
+// 테스트 때만: 설정에 emulatorHost 가 있으면 테스트용 데이터베이스(에뮬레이터)에 연결 (실제 사이트 설정에는 없음)
+if(typeof firebaseConfig.emulatorHost==='string'){const [h,p]=firebaseConfig.emulatorHost.split(':');connectFirestoreEmulator(db,h,Number(p))}
+
+// 유입 분석: 방명록 방문 한 번 (홈페이지 app/analytics.ts 와 같은 방식 · 숫자만, 개인정보 없음)
+(()=>{
+  try{
+    const ls=localStorage,ss=sessionStorage;
+    if(ls.getItem('hb_admin')==='1'||(navigator.webdriver&&!/[?&]hb_test=1/.test(location.search))||ss.getItem('hb_v_guest'))return;
+    ss.setItem('hb_v_guest','1');
+    const kst=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+    const map={youtube:'youtube',chzzk:'chzzk',instagram:'instagram',insta:'instagram',ig:'instagram',tiktok:'tiktok',offline:'offline',qr:'offline'};
+    const q=new URLSearchParams(location.search),src=(q.get('utm_source')||'').toLowerCase(),cr=(q.get('utm_campaign')||'').toLowerCase();
+    const camp=/^(day-(100|[1-9][0-9]?)|profile|cd|concert)$/.test(cr)?cr:'';
+    let a=null;
+    if(src)a={ch:map[src]||'other',camp,t:Date.now()};
+    else{let host='';try{host=new URL(document.referrer).hostname.replace(/^www\./,'')}catch{}
+      if(host&&host!==location.hostname){const ch=/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host)?'youtube':/chzzk\.naver\.com$/.test(host)?'chzzk':/(^|\.)instagram\.com$/.test(host)?'instagram':/(^|\.)tiktok\.com$/.test(host)?'tiktok':/(^|\.)(google\.[a-z.]+|search\.naver\.com|daum\.net|bing\.com)$/.test(host)||host==='m.search.naver.com'?'search':'other';a={ch,camp:'',t:Date.now()}}}
+    if(a)ls.setItem('hb_src',JSON.stringify(a));
+    else{try{const s=JSON.parse(ls.getItem('hb_src')||'null');if(s&&s.ch&&Date.now()-s.t<30*86400e3)a=s}catch{}}
+    if(!a)a={ch:'direct',camp:'',t:Date.now()};
+    const first=ls.getItem('hb_seen')!==kst;if(first)ls.setItem('hb_seen',kst);
+    const day={['v_'+a.ch]:increment(1),p_guest:increment(1)};if(first)day['u_'+a.ch]=increment(1);
+    setDoc(doc(db,'stats',kst),day,{merge:true}).catch(()=>{});
+    if(a.camp){const c={['v_'+a.ch]:increment(1)};if(first)c['u_'+a.ch]=increment(1);setDoc(doc(db,'statsCamp',a.camp),c,{merge:true}).catch(()=>{})}
+  }catch{}
+})();
 const DAY1=new Date(2026,11,14),H=3600e3;
 const $=id=>document.getElementById(id);
 const sand=$('sandzone');

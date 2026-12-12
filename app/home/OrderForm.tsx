@@ -1,4 +1,5 @@
 "use client";
+import { trackOrderSubmit } from "../analytics";
 import { useState } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore/lite";
 import { getFirebase } from "../firebase";
@@ -85,6 +86,7 @@ export default function OrderForm({ page, stock, onClose }: { page: PageContent;
         agree: true,
         createdAt: serverTimestamp(),
       });
+      trackOrderSubmit();
       setDone({
         no,
         amount: `${won(qty * unit)} (${qty}장)`,

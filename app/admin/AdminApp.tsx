@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore/lite";
 import { getFirebase, type FirebaseServices } from "../firebase";
+import AnalyticsDashboard from "./AnalyticsDashboard";
 import LiveOverlayLinks from "./LiveOverlayLinks";
+import { ADMIN_KEY } from "../analytics";
 import LiveLettersManager from "./LiveLettersManager";
 import OrdersManager from "./OrdersManager";
 import SandManager from "./SandManager";
@@ -14,9 +16,9 @@ import { loadGuestbook } from "../Guestbook";
 import { clickKey, loadClicks, thisMonth } from "../linkClicks";
 import { loadSettings, SETTINGS_DOC, type MusicLink } from "../siteSettings";
 
-type Section = "links" | "album" | "albumPage" | "orders" | "tickets" | "letters" | "sand";
+type Section = "stats" | "links" | "album" | "albumPage" | "orders" | "tickets" | "letters" | "sand";
 
-const SECTION_LABELS: Record<Section, string> = { links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록" };
+const SECTION_LABELS: Record<Section, string> = { stats: "유입 분석", links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록" };
 
 function errorMessage(e: unknown) {
   const code = (e as { code?: string })?.code;
@@ -440,6 +442,8 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
 
       {notice && <p className="mt-6 rounded-lg bg-stone-100 px-4 py-3 text-sm text-stone-700">{notice}</p>}
 
+      {section === "stats" && <AnalyticsDashboard fb={fb} />}
+
       {section === "links" && <LinksManager fb={fb} />}
 
       {section === "album" && <AlbumStockEditor fb={fb} />}
@@ -473,7 +477,15 @@ export default function AdminApp() {
     let unsubscribe = () => {};
     getFirebase().then((services) => {
       setFb(services);
-      if (services) unsubscribe = onAuthStateChanged(getAuth(services.app), setUser);
+      if (services)
+        unsubscribe = onAuthStateChanged(getAuth(services.app), (u) => {
+          setUser(u);
+          // 유입 분석: 관리자로 로그인한 브라우저는 방문 수에서 뺌
+          if (u)
+            try {
+              localStorage.setItem(ADMIN_KEY, "1");
+            } catch {}
+        });
     });
     return () => unsubscribe();
   }, []);
