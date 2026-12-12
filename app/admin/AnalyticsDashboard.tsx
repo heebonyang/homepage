@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, getDocs } from "firebase/firestore/lite";
 import type { FirebaseServices } from "../firebase";
-import { buildLink, CHANNEL_LABELS, CHANNELS, kstDay, LINK_KINDS, type Channel, type LinkKind } from "../analytics";
+import { buildLink, CHANNEL_LABELS, CHANNELS, GROUPS, kstDay, LINK_KINDS, normalizeCounts, type Channel, type LinkKind } from "../analytics";
 import { DAY100_DAYS, DAY100_START } from "../home/day100";
 
 // 관리자 '유입 분석': 채널별 추적 링크 만들기 + 방문·주문 숫자 (stats · statsCamp, app/analytics.ts 참고)
@@ -20,15 +20,17 @@ const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10
 
 const VIOLET = "#7C5CFF";
 const CH_COLORS: Record<Channel, string> = {
-  youtube: "#FF4D4D",
-  chzzk: "#00C389",
+  live: "#FF4D4D",
+  ytshorts: "#FF8A3D",
   instagram: "#D6409F",
   tiktok: "#1F2937",
   offline: "#F59E0B",
+  ytother: "#FCA5A5",
   search: "#3B82F6",
   direct: "#7C5CFF",
   other: "#A8A29E",
 };
+const GROUP_COLORS: Record<string, string> = { live: "#FF4D4D", shorts: "#D6409F", offline: "#F59E0B", direct: "#7C5CFF" };
 
 function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -43,13 +45,13 @@ function Card({ label, value, sub }: { label: string; value: string; sub?: strin
 // ── 링크 만들기 ──────────────────────────────────────────────────────
 function LinkMaker() {
   const today = dayNo(kstDay());
-  const [kind, setKind] = useState<LinkKind>("youtube");
+  const [kind, setKind] = useState<LinkKind>("live");
   const [day, setDay] = useState(Math.min(DAY100_DAYS, Math.max(1, today)));
   const [copied, setCopied] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const k = LINK_KINDS.find((x) => x.kind === kind)!;
   const url = buildLink(kind, k.perDay ? day : null);
-  const isQr = kind.startsWith("offline");
+  const isQr = kind === "offline";
 
   useEffect(() => {
     setCopied(false);
@@ -109,15 +111,18 @@ function LinkMaker() {
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="QR 코드" className="h-28 w-28 rounded-lg border border-violet-100 bg-white" />
-          <a href={qr} download={`qr-${k.fixedCamp}.png`} className="text-sm font-semibold text-violet-700 underline">
+          <a href={qr} download="heebonyang-qr.png" className="text-sm font-semibold text-violet-700 underline">
             QR 이미지 받기 (PNG)
           </a>
         </div>
       )}
       <p className="text-xs text-stone-500">
+        걸 곳: {k.where}.{" "}
         {k.perDay
-          ? "라이브마다 그날 Day 번호로 링크를 새로 만들어 설명란·고정 댓글에 걸어 주세요. 어느 회차가 사람을 데려왔는지 따로 셀 수 있어요."
-          : "한 번 걸어 두면 계속 써요."}
+          ? "라이브마다 그날 Day 번호로 링크를 새로 만들어 걸어 주세요. 어느 회차가 사람을 데려왔는지 따로 셀 수 있어요."
+          : isQr
+            ? "CD에 넣든 공연에서 보여 주든 직접 건네든, 이 QR 하나만 쓰면 돼요."
+            : "한 번 걸어 두면 계속 써요."}
       </p>
     </section>
   );
@@ -133,8 +138,8 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
   const reload = useCallback(() => {
     Promise.all([getDocs(collection(fb.db, "stats")), getDocs(collection(fb.db, "statsCamp"))])
       .then(([s, c]) => {
-        setDays(Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Counts])));
-        setCamps(Object.fromEntries(c.docs.map((d) => [d.id, d.data() as Counts])));
+        setDays(Object.fromEntries(s.docs.map((d) => [d.id, normalizeCounts(d.data() as Counts)])));
+        setCamps(Object.fromEntries(c.docs.filter((d) => d.id.startsWith("day-")).map((d) => [d.id, normalizeCounts(d.data() as Counts)])));
       })
       .catch(() => setError("불러오지 못했어요. 관리자 계정으로 로그인했는지 확인해 주세요."));
   }, [fb]);
@@ -184,10 +189,13 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
   const vis = sumMetric(total, "u");
   const opened = sumMetric(total, "o");
   const sent = sumMetric(total, "s");
-  const chRows = CHANNELS.map((ch) => ({ ch, u: sumMetric(total, "u", ch), o: sumMetric(total, "o", ch), s: sumMetric(total, "s", ch) }))
-    .filter((r) => r.u || r.o || r.s)
-    .sort((a, b) => b.u - a.u);
-  const maxCh = Math.max(1, ...chRows.map((r) => r.u));
+  const row = (chs: Channel[]) => ({
+    u: chs.reduce((a, ch) => a + sumMetric(total, "u", ch), 0),
+    o: chs.reduce((a, ch) => a + sumMetric(total, "o", ch), 0),
+    s: chs.reduce((a, ch) => a + sumMetric(total, "s", ch), 0),
+  });
+  const groupRows = GROUPS.map((g) => ({ ...g, ...row(g.channels), subs: g.channels.map((ch) => ({ ch, ...row([ch]) })) }));
+  const maxG = Math.max(1, ...groupRows.map((r) => r.u));
 
   const campRows = Object.entries(camps)
     .map(([id, c]) => {
@@ -196,7 +204,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
       return { id, n: n ? Number(n) : null, u: sumMetric(c, "u"), o: sumMetric(c, "o"), s: sumMetric(c, "s"), next };
     })
     .sort((a, b) => (a.n ?? 1000) - (b.n ?? 1000) || a.id.localeCompare(b.id));
-  const campLabel = (id: string) => (id.startsWith("day-") ? `Day ${id.slice(4)}` : { profile: "프로필 링크", cd: "CD 속 QR", concert: "공연장 QR" }[id] ?? id);
+  const campLabel = (id: string) => `Day ${id.slice(4)}`;
 
   return (
     <div className="mt-8 grid min-w-0 gap-6 [&>*]:min-w-0">
@@ -261,27 +269,42 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
         <p className="mt-3 text-xs text-stone-500">방문자는 하루에 한 번만 세요. 주문서·주문은 그 사람이 마지막으로 들어온 채널(30일)로 잡혀요.</p>
       </section>
 
-      {/* 채널별 */}
+      {/* 네 묶음: 라이브 / 쇼츠 / 오프라인 / 직접 방문 · 기타 */}
       <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
-        <h3 className="font-bold text-violet-900">채널별 유입 · 전환율</h3>
-        {chRows.length === 0 && <p className="mt-3 text-sm text-stone-500">아직 이 기간에 들어온 방문이 없어요.</p>}
-        <ul className="mt-4 grid gap-3">
-          {chRows.map((r) => (
-            <li key={r.ch} className="grid gap-1">
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="font-semibold" style={{ color: CH_COLORS[r.ch] }}>
-                  {CHANNEL_LABELS[r.ch]}
+        <h3 className="font-bold text-violet-900">어디서 왔나 · 전환율</h3>
+        <ul className="mt-4 grid gap-4">
+          {groupRows.map((g) => (
+            <li key={g.id} className="grid gap-1.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
+                <span className="font-bold" style={{ color: GROUP_COLORS[g.id] }}>
+                  {g.label}
                 </span>
                 <span className="tabular-nums text-stone-600">
-                  방문 <b className="text-stone-900">{r.u}</b> · 주문서 {r.o} · 주문 {r.s} · 전환 <b className="text-violet-700">{pct(r.s, r.u)}</b>
+                  방문 <b className="text-stone-900">{g.u}</b> · 주문서 {g.o} · 주문 {g.s} · 전환 <b className="text-violet-700">{pct(g.s, g.u)}</b>
                 </span>
               </div>
               <span className="h-3 rounded-full bg-stone-100">
-                <span className="block h-full rounded-full" style={{ width: `${(r.u / maxCh) * 100}%`, background: CH_COLORS[r.ch] }} />
+                <span className="block h-full rounded-full" style={{ width: `${(g.u / maxG) * 100}%`, background: GROUP_COLORS[g.id] }} />
               </span>
+              {g.subs.length > 1 && (g.id === "shorts" || g.u > 0) && (
+                <ul className="mt-1 grid gap-1 border-l-2 pl-3" style={{ borderColor: GROUP_COLORS[g.id] + "55" }}>
+                  {g.subs.map((r) => (
+                    <li key={r.ch} className="grid grid-cols-[minmax(0,7.5em)_1fr_auto] items-center gap-2 text-xs">
+                      <span className="truncate text-stone-600">{CHANNEL_LABELS[r.ch]}</span>
+                      <span className="h-2 rounded-full bg-stone-100">
+                        <span className="block h-full rounded-full" style={{ width: `${(r.u / maxG) * 100}%`, background: CH_COLORS[r.ch] }} />
+                      </span>
+                      <span className="tabular-nums text-stone-500">
+                        {r.u} · 주문 {r.s} · {pct(r.s, r.u)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
+        <p className="mt-3 text-xs text-stone-500">꼬리표 없이 유튜브에서 넘어온 방문은 라이브인지 쇼츠인지 알 수 없어서 &lsquo;직접 방문 · 기타&rsquo;에 따로 세요.</p>
       </section>
 
       {/* Day 1 … 100 */}
@@ -325,16 +348,16 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
 
       {/* 회차·링크별 */}
       <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
-        <h3 className="font-bold text-violet-900">라이브 회차 · 링크별</h3>
-        <p className="mt-1 text-xs text-stone-500">그 링크로 들어온 방문자와 주문, 그리고 라이브 다음 날 전체 방문자가 평소보다 얼마나 늘었는지예요.</p>
+        <h3 className="font-bold text-violet-900">세로 라이브 회차별</h3>
+        <p className="mt-1 text-xs text-stone-500">그 회차 라이브 링크로 들어온 방문자와 주문, 그리고 라이브 다음 날 전체 방문자가 평소보다 얼마나 늘었는지예요.</p>
         {campRows.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-500">아직 꼬리표 붙은 링크로 들어온 방문이 없어요.</p>
+          <p className="mt-3 text-sm text-stone-500">아직 라이브 링크로 들어온 방문이 없어요.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[420px] text-sm tabular-nums">
               <thead>
                 <tr className="text-left text-xs text-stone-500">
-                  <th className="py-1 font-normal">링크</th>
+                  <th className="py-1 font-normal">회차</th>
                   <th className="py-1 text-right font-normal">방문자</th>
                   <th className="py-1 text-right font-normal">주문서</th>
                   <th className="py-1 text-right font-normal">주문</th>

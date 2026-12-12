@@ -268,42 +268,47 @@ service cloud.firestore {
     }
 
     // ── 유입 분석 (관리자 '유입 분석') ───────────────────────────────
-    // 날짜별 · 꼬리표별 숫자만 저장 (개인정보 없음). 누구나 정해진 칸을 한 번에 +1 씩만 올릴 수 있고, 읽기는 관리자만.
-    //   칸 이름: v_/u_/o_/s_ + 채널(youtube chzzk instagram tiktok offline search direct other), p_home · p_guest
+    // 날짜별 · 세로 라이브 회차별 숫자만 저장 (개인정보 없음). 누구나 정해진 칸을 한 번에 +1 씩만 올릴 수 있고, 읽기는 관리자만.
+    //   칸 이름: v_/u_/o_/s_ + 채널(live ytshorts instagram tiktok offline ytother search direct other), p_home · p_guest
+    //   (12/12 이전 구성의 칸 youtube · chzzk 등은 문서에 남아 있어도 되고, 대시보드에서 지금 채널로 합쳐 읽음)
     match /stats/{day} {
       allow read, delete: if isAdmin();
       allow create: if day.matches("^20[0-9]{2}-[01][0-9]-[0-3][0-9]$")
-        && request.resource.data.keys().hasOnly(["v_youtube", "v_chzzk", "v_instagram", "v_tiktok", "v_offline", "v_search", "v_direct", "v_other", "u_youtube", "u_chzzk", "u_instagram", "u_tiktok", "u_offline", "u_search", "u_direct", "u_other", "o_youtube", "o_chzzk", "o_instagram", "o_tiktok", "o_offline", "o_search", "o_direct", "o_other", "s_youtube", "s_chzzk", "s_instagram", "s_tiktok", "s_offline", "s_search", "s_direct", "s_other", "p_home", "p_guest"])
+        && request.resource.data.keys().hasOnly(["v_live", "v_ytshorts", "v_instagram", "v_tiktok", "v_offline", "v_ytother", "v_search", "v_direct", "v_other", "u_live", "u_ytshorts", "u_instagram", "u_tiktok", "u_offline", "u_ytother", "u_search", "u_direct", "u_other", "o_live", "o_ytshorts", "o_instagram", "o_tiktok", "o_offline", "o_ytother", "o_search", "o_direct", "o_other", "s_live", "s_ytshorts", "s_instagram", "s_tiktok", "s_offline", "s_ytother", "s_search", "s_direct", "s_other", "p_home", "p_guest"])
         && request.resource.data.size() <= 4
-        && request.resource.data.get("v_youtube", 1) == 1 &&
-          request.resource.data.get("v_chzzk", 1) == 1 &&
+        && request.resource.data.get("v_live", 1) == 1 &&
+          request.resource.data.get("v_ytshorts", 1) == 1 &&
           request.resource.data.get("v_instagram", 1) == 1 &&
           request.resource.data.get("v_tiktok", 1) == 1 &&
           request.resource.data.get("v_offline", 1) == 1 &&
+          request.resource.data.get("v_ytother", 1) == 1 &&
           request.resource.data.get("v_search", 1) == 1 &&
           request.resource.data.get("v_direct", 1) == 1 &&
           request.resource.data.get("v_other", 1) == 1 &&
-          request.resource.data.get("u_youtube", 1) == 1 &&
-          request.resource.data.get("u_chzzk", 1) == 1 &&
+          request.resource.data.get("u_live", 1) == 1 &&
+          request.resource.data.get("u_ytshorts", 1) == 1 &&
           request.resource.data.get("u_instagram", 1) == 1 &&
           request.resource.data.get("u_tiktok", 1) == 1 &&
           request.resource.data.get("u_offline", 1) == 1 &&
+          request.resource.data.get("u_ytother", 1) == 1 &&
           request.resource.data.get("u_search", 1) == 1 &&
           request.resource.data.get("u_direct", 1) == 1 &&
           request.resource.data.get("u_other", 1) == 1 &&
-          request.resource.data.get("o_youtube", 1) == 1 &&
-          request.resource.data.get("o_chzzk", 1) == 1 &&
+          request.resource.data.get("o_live", 1) == 1 &&
+          request.resource.data.get("o_ytshorts", 1) == 1 &&
           request.resource.data.get("o_instagram", 1) == 1 &&
           request.resource.data.get("o_tiktok", 1) == 1 &&
           request.resource.data.get("o_offline", 1) == 1 &&
+          request.resource.data.get("o_ytother", 1) == 1 &&
           request.resource.data.get("o_search", 1) == 1 &&
           request.resource.data.get("o_direct", 1) == 1 &&
           request.resource.data.get("o_other", 1) == 1 &&
-          request.resource.data.get("s_youtube", 1) == 1 &&
-          request.resource.data.get("s_chzzk", 1) == 1 &&
+          request.resource.data.get("s_live", 1) == 1 &&
+          request.resource.data.get("s_ytshorts", 1) == 1 &&
           request.resource.data.get("s_instagram", 1) == 1 &&
           request.resource.data.get("s_tiktok", 1) == 1 &&
           request.resource.data.get("s_offline", 1) == 1 &&
+          request.resource.data.get("s_ytother", 1) == 1 &&
           request.resource.data.get("s_search", 1) == 1 &&
           request.resource.data.get("s_direct", 1) == 1 &&
           request.resource.data.get("s_other", 1) == 1 &&
@@ -312,37 +317,41 @@ service cloud.firestore {
       allow update: if statsUpdateOk(request.resource.data.diff(resource.data).affectedKeys());
     }
     function statsUpdateOk(changed) {
-      return changed.hasOnly(["v_youtube", "v_chzzk", "v_instagram", "v_tiktok", "v_offline", "v_search", "v_direct", "v_other", "u_youtube", "u_chzzk", "u_instagram", "u_tiktok", "u_offline", "u_search", "u_direct", "u_other", "o_youtube", "o_chzzk", "o_instagram", "o_tiktok", "o_offline", "o_search", "o_direct", "o_other", "s_youtube", "s_chzzk", "s_instagram", "s_tiktok", "s_offline", "s_search", "s_direct", "s_other", "p_home", "p_guest"])
+      return changed.hasOnly(["v_live", "v_ytshorts", "v_instagram", "v_tiktok", "v_offline", "v_ytother", "v_search", "v_direct", "v_other", "u_live", "u_ytshorts", "u_instagram", "u_tiktok", "u_offline", "u_ytother", "u_search", "u_direct", "u_other", "o_live", "o_ytshorts", "o_instagram", "o_tiktok", "o_offline", "o_ytother", "o_search", "o_direct", "o_other", "s_live", "s_ytshorts", "s_instagram", "s_tiktok", "s_offline", "s_ytother", "s_search", "s_direct", "s_other", "p_home", "p_guest"])
         && changed.size() <= 4
-        && (!changed.hasAny(["v_youtube"]) || request.resource.data.get("v_youtube", 0) == resource.data.get("v_youtube", 0) + 1) &&
-          (!changed.hasAny(["v_chzzk"]) || request.resource.data.get("v_chzzk", 0) == resource.data.get("v_chzzk", 0) + 1) &&
+        && (!changed.hasAny(["v_live"]) || request.resource.data.get("v_live", 0) == resource.data.get("v_live", 0) + 1) &&
+          (!changed.hasAny(["v_ytshorts"]) || request.resource.data.get("v_ytshorts", 0) == resource.data.get("v_ytshorts", 0) + 1) &&
           (!changed.hasAny(["v_instagram"]) || request.resource.data.get("v_instagram", 0) == resource.data.get("v_instagram", 0) + 1) &&
           (!changed.hasAny(["v_tiktok"]) || request.resource.data.get("v_tiktok", 0) == resource.data.get("v_tiktok", 0) + 1) &&
           (!changed.hasAny(["v_offline"]) || request.resource.data.get("v_offline", 0) == resource.data.get("v_offline", 0) + 1) &&
+          (!changed.hasAny(["v_ytother"]) || request.resource.data.get("v_ytother", 0) == resource.data.get("v_ytother", 0) + 1) &&
           (!changed.hasAny(["v_search"]) || request.resource.data.get("v_search", 0) == resource.data.get("v_search", 0) + 1) &&
           (!changed.hasAny(["v_direct"]) || request.resource.data.get("v_direct", 0) == resource.data.get("v_direct", 0) + 1) &&
           (!changed.hasAny(["v_other"]) || request.resource.data.get("v_other", 0) == resource.data.get("v_other", 0) + 1) &&
-          (!changed.hasAny(["u_youtube"]) || request.resource.data.get("u_youtube", 0) == resource.data.get("u_youtube", 0) + 1) &&
-          (!changed.hasAny(["u_chzzk"]) || request.resource.data.get("u_chzzk", 0) == resource.data.get("u_chzzk", 0) + 1) &&
+          (!changed.hasAny(["u_live"]) || request.resource.data.get("u_live", 0) == resource.data.get("u_live", 0) + 1) &&
+          (!changed.hasAny(["u_ytshorts"]) || request.resource.data.get("u_ytshorts", 0) == resource.data.get("u_ytshorts", 0) + 1) &&
           (!changed.hasAny(["u_instagram"]) || request.resource.data.get("u_instagram", 0) == resource.data.get("u_instagram", 0) + 1) &&
           (!changed.hasAny(["u_tiktok"]) || request.resource.data.get("u_tiktok", 0) == resource.data.get("u_tiktok", 0) + 1) &&
           (!changed.hasAny(["u_offline"]) || request.resource.data.get("u_offline", 0) == resource.data.get("u_offline", 0) + 1) &&
+          (!changed.hasAny(["u_ytother"]) || request.resource.data.get("u_ytother", 0) == resource.data.get("u_ytother", 0) + 1) &&
           (!changed.hasAny(["u_search"]) || request.resource.data.get("u_search", 0) == resource.data.get("u_search", 0) + 1) &&
           (!changed.hasAny(["u_direct"]) || request.resource.data.get("u_direct", 0) == resource.data.get("u_direct", 0) + 1) &&
           (!changed.hasAny(["u_other"]) || request.resource.data.get("u_other", 0) == resource.data.get("u_other", 0) + 1) &&
-          (!changed.hasAny(["o_youtube"]) || request.resource.data.get("o_youtube", 0) == resource.data.get("o_youtube", 0) + 1) &&
-          (!changed.hasAny(["o_chzzk"]) || request.resource.data.get("o_chzzk", 0) == resource.data.get("o_chzzk", 0) + 1) &&
+          (!changed.hasAny(["o_live"]) || request.resource.data.get("o_live", 0) == resource.data.get("o_live", 0) + 1) &&
+          (!changed.hasAny(["o_ytshorts"]) || request.resource.data.get("o_ytshorts", 0) == resource.data.get("o_ytshorts", 0) + 1) &&
           (!changed.hasAny(["o_instagram"]) || request.resource.data.get("o_instagram", 0) == resource.data.get("o_instagram", 0) + 1) &&
           (!changed.hasAny(["o_tiktok"]) || request.resource.data.get("o_tiktok", 0) == resource.data.get("o_tiktok", 0) + 1) &&
           (!changed.hasAny(["o_offline"]) || request.resource.data.get("o_offline", 0) == resource.data.get("o_offline", 0) + 1) &&
+          (!changed.hasAny(["o_ytother"]) || request.resource.data.get("o_ytother", 0) == resource.data.get("o_ytother", 0) + 1) &&
           (!changed.hasAny(["o_search"]) || request.resource.data.get("o_search", 0) == resource.data.get("o_search", 0) + 1) &&
           (!changed.hasAny(["o_direct"]) || request.resource.data.get("o_direct", 0) == resource.data.get("o_direct", 0) + 1) &&
           (!changed.hasAny(["o_other"]) || request.resource.data.get("o_other", 0) == resource.data.get("o_other", 0) + 1) &&
-          (!changed.hasAny(["s_youtube"]) || request.resource.data.get("s_youtube", 0) == resource.data.get("s_youtube", 0) + 1) &&
-          (!changed.hasAny(["s_chzzk"]) || request.resource.data.get("s_chzzk", 0) == resource.data.get("s_chzzk", 0) + 1) &&
+          (!changed.hasAny(["s_live"]) || request.resource.data.get("s_live", 0) == resource.data.get("s_live", 0) + 1) &&
+          (!changed.hasAny(["s_ytshorts"]) || request.resource.data.get("s_ytshorts", 0) == resource.data.get("s_ytshorts", 0) + 1) &&
           (!changed.hasAny(["s_instagram"]) || request.resource.data.get("s_instagram", 0) == resource.data.get("s_instagram", 0) + 1) &&
           (!changed.hasAny(["s_tiktok"]) || request.resource.data.get("s_tiktok", 0) == resource.data.get("s_tiktok", 0) + 1) &&
           (!changed.hasAny(["s_offline"]) || request.resource.data.get("s_offline", 0) == resource.data.get("s_offline", 0) + 1) &&
+          (!changed.hasAny(["s_ytother"]) || request.resource.data.get("s_ytother", 0) == resource.data.get("s_ytother", 0) + 1) &&
           (!changed.hasAny(["s_search"]) || request.resource.data.get("s_search", 0) == resource.data.get("s_search", 0) + 1) &&
           (!changed.hasAny(["s_direct"]) || request.resource.data.get("s_direct", 0) == resource.data.get("s_direct", 0) + 1) &&
           (!changed.hasAny(["s_other"]) || request.resource.data.get("s_other", 0) == resource.data.get("s_other", 0) + 1) &&
@@ -351,75 +360,83 @@ service cloud.firestore {
     }
     match /statsCamp/{camp} {
       allow read, delete: if isAdmin();
-      allow create: if camp.matches("^(day-(100|[1-9][0-9]?)|profile|cd|concert)$")
-        && request.resource.data.keys().hasOnly(["v_youtube", "v_chzzk", "v_instagram", "v_tiktok", "v_offline", "v_search", "v_direct", "v_other", "u_youtube", "u_chzzk", "u_instagram", "u_tiktok", "u_offline", "u_search", "u_direct", "u_other", "o_youtube", "o_chzzk", "o_instagram", "o_tiktok", "o_offline", "o_search", "o_direct", "o_other", "s_youtube", "s_chzzk", "s_instagram", "s_tiktok", "s_offline", "s_search", "s_direct", "s_other"])
+      allow create: if camp.matches("^day-(100|[1-9][0-9]?)$")
+        && request.resource.data.keys().hasOnly(["v_live", "v_ytshorts", "v_instagram", "v_tiktok", "v_offline", "v_ytother", "v_search", "v_direct", "v_other", "u_live", "u_ytshorts", "u_instagram", "u_tiktok", "u_offline", "u_ytother", "u_search", "u_direct", "u_other", "o_live", "o_ytshorts", "o_instagram", "o_tiktok", "o_offline", "o_ytother", "o_search", "o_direct", "o_other", "s_live", "s_ytshorts", "s_instagram", "s_tiktok", "s_offline", "s_ytother", "s_search", "s_direct", "s_other"])
         && request.resource.data.size() <= 4
-        && request.resource.data.get("v_youtube", 1) == 1 &&
-          request.resource.data.get("v_chzzk", 1) == 1 &&
+        && request.resource.data.get("v_live", 1) == 1 &&
+          request.resource.data.get("v_ytshorts", 1) == 1 &&
           request.resource.data.get("v_instagram", 1) == 1 &&
           request.resource.data.get("v_tiktok", 1) == 1 &&
           request.resource.data.get("v_offline", 1) == 1 &&
+          request.resource.data.get("v_ytother", 1) == 1 &&
           request.resource.data.get("v_search", 1) == 1 &&
           request.resource.data.get("v_direct", 1) == 1 &&
           request.resource.data.get("v_other", 1) == 1 &&
-          request.resource.data.get("u_youtube", 1) == 1 &&
-          request.resource.data.get("u_chzzk", 1) == 1 &&
+          request.resource.data.get("u_live", 1) == 1 &&
+          request.resource.data.get("u_ytshorts", 1) == 1 &&
           request.resource.data.get("u_instagram", 1) == 1 &&
           request.resource.data.get("u_tiktok", 1) == 1 &&
           request.resource.data.get("u_offline", 1) == 1 &&
+          request.resource.data.get("u_ytother", 1) == 1 &&
           request.resource.data.get("u_search", 1) == 1 &&
           request.resource.data.get("u_direct", 1) == 1 &&
           request.resource.data.get("u_other", 1) == 1 &&
-          request.resource.data.get("o_youtube", 1) == 1 &&
-          request.resource.data.get("o_chzzk", 1) == 1 &&
+          request.resource.data.get("o_live", 1) == 1 &&
+          request.resource.data.get("o_ytshorts", 1) == 1 &&
           request.resource.data.get("o_instagram", 1) == 1 &&
           request.resource.data.get("o_tiktok", 1) == 1 &&
           request.resource.data.get("o_offline", 1) == 1 &&
+          request.resource.data.get("o_ytother", 1) == 1 &&
           request.resource.data.get("o_search", 1) == 1 &&
           request.resource.data.get("o_direct", 1) == 1 &&
           request.resource.data.get("o_other", 1) == 1 &&
-          request.resource.data.get("s_youtube", 1) == 1 &&
-          request.resource.data.get("s_chzzk", 1) == 1 &&
+          request.resource.data.get("s_live", 1) == 1 &&
+          request.resource.data.get("s_ytshorts", 1) == 1 &&
           request.resource.data.get("s_instagram", 1) == 1 &&
           request.resource.data.get("s_tiktok", 1) == 1 &&
           request.resource.data.get("s_offline", 1) == 1 &&
+          request.resource.data.get("s_ytother", 1) == 1 &&
           request.resource.data.get("s_search", 1) == 1 &&
           request.resource.data.get("s_direct", 1) == 1 &&
           request.resource.data.get("s_other", 1) == 1;
       allow update: if statsCampUpdateOk(request.resource.data.diff(resource.data).affectedKeys());
     }
     function statsCampUpdateOk(changed) {
-      return changed.hasOnly(["v_youtube", "v_chzzk", "v_instagram", "v_tiktok", "v_offline", "v_search", "v_direct", "v_other", "u_youtube", "u_chzzk", "u_instagram", "u_tiktok", "u_offline", "u_search", "u_direct", "u_other", "o_youtube", "o_chzzk", "o_instagram", "o_tiktok", "o_offline", "o_search", "o_direct", "o_other", "s_youtube", "s_chzzk", "s_instagram", "s_tiktok", "s_offline", "s_search", "s_direct", "s_other"])
+      return changed.hasOnly(["v_live", "v_ytshorts", "v_instagram", "v_tiktok", "v_offline", "v_ytother", "v_search", "v_direct", "v_other", "u_live", "u_ytshorts", "u_instagram", "u_tiktok", "u_offline", "u_ytother", "u_search", "u_direct", "u_other", "o_live", "o_ytshorts", "o_instagram", "o_tiktok", "o_offline", "o_ytother", "o_search", "o_direct", "o_other", "s_live", "s_ytshorts", "s_instagram", "s_tiktok", "s_offline", "s_ytother", "s_search", "s_direct", "s_other"])
         && changed.size() <= 4
-        && (!changed.hasAny(["v_youtube"]) || request.resource.data.get("v_youtube", 0) == resource.data.get("v_youtube", 0) + 1) &&
-          (!changed.hasAny(["v_chzzk"]) || request.resource.data.get("v_chzzk", 0) == resource.data.get("v_chzzk", 0) + 1) &&
+        && (!changed.hasAny(["v_live"]) || request.resource.data.get("v_live", 0) == resource.data.get("v_live", 0) + 1) &&
+          (!changed.hasAny(["v_ytshorts"]) || request.resource.data.get("v_ytshorts", 0) == resource.data.get("v_ytshorts", 0) + 1) &&
           (!changed.hasAny(["v_instagram"]) || request.resource.data.get("v_instagram", 0) == resource.data.get("v_instagram", 0) + 1) &&
           (!changed.hasAny(["v_tiktok"]) || request.resource.data.get("v_tiktok", 0) == resource.data.get("v_tiktok", 0) + 1) &&
           (!changed.hasAny(["v_offline"]) || request.resource.data.get("v_offline", 0) == resource.data.get("v_offline", 0) + 1) &&
+          (!changed.hasAny(["v_ytother"]) || request.resource.data.get("v_ytother", 0) == resource.data.get("v_ytother", 0) + 1) &&
           (!changed.hasAny(["v_search"]) || request.resource.data.get("v_search", 0) == resource.data.get("v_search", 0) + 1) &&
           (!changed.hasAny(["v_direct"]) || request.resource.data.get("v_direct", 0) == resource.data.get("v_direct", 0) + 1) &&
           (!changed.hasAny(["v_other"]) || request.resource.data.get("v_other", 0) == resource.data.get("v_other", 0) + 1) &&
-          (!changed.hasAny(["u_youtube"]) || request.resource.data.get("u_youtube", 0) == resource.data.get("u_youtube", 0) + 1) &&
-          (!changed.hasAny(["u_chzzk"]) || request.resource.data.get("u_chzzk", 0) == resource.data.get("u_chzzk", 0) + 1) &&
+          (!changed.hasAny(["u_live"]) || request.resource.data.get("u_live", 0) == resource.data.get("u_live", 0) + 1) &&
+          (!changed.hasAny(["u_ytshorts"]) || request.resource.data.get("u_ytshorts", 0) == resource.data.get("u_ytshorts", 0) + 1) &&
           (!changed.hasAny(["u_instagram"]) || request.resource.data.get("u_instagram", 0) == resource.data.get("u_instagram", 0) + 1) &&
           (!changed.hasAny(["u_tiktok"]) || request.resource.data.get("u_tiktok", 0) == resource.data.get("u_tiktok", 0) + 1) &&
           (!changed.hasAny(["u_offline"]) || request.resource.data.get("u_offline", 0) == resource.data.get("u_offline", 0) + 1) &&
+          (!changed.hasAny(["u_ytother"]) || request.resource.data.get("u_ytother", 0) == resource.data.get("u_ytother", 0) + 1) &&
           (!changed.hasAny(["u_search"]) || request.resource.data.get("u_search", 0) == resource.data.get("u_search", 0) + 1) &&
           (!changed.hasAny(["u_direct"]) || request.resource.data.get("u_direct", 0) == resource.data.get("u_direct", 0) + 1) &&
           (!changed.hasAny(["u_other"]) || request.resource.data.get("u_other", 0) == resource.data.get("u_other", 0) + 1) &&
-          (!changed.hasAny(["o_youtube"]) || request.resource.data.get("o_youtube", 0) == resource.data.get("o_youtube", 0) + 1) &&
-          (!changed.hasAny(["o_chzzk"]) || request.resource.data.get("o_chzzk", 0) == resource.data.get("o_chzzk", 0) + 1) &&
+          (!changed.hasAny(["o_live"]) || request.resource.data.get("o_live", 0) == resource.data.get("o_live", 0) + 1) &&
+          (!changed.hasAny(["o_ytshorts"]) || request.resource.data.get("o_ytshorts", 0) == resource.data.get("o_ytshorts", 0) + 1) &&
           (!changed.hasAny(["o_instagram"]) || request.resource.data.get("o_instagram", 0) == resource.data.get("o_instagram", 0) + 1) &&
           (!changed.hasAny(["o_tiktok"]) || request.resource.data.get("o_tiktok", 0) == resource.data.get("o_tiktok", 0) + 1) &&
           (!changed.hasAny(["o_offline"]) || request.resource.data.get("o_offline", 0) == resource.data.get("o_offline", 0) + 1) &&
+          (!changed.hasAny(["o_ytother"]) || request.resource.data.get("o_ytother", 0) == resource.data.get("o_ytother", 0) + 1) &&
           (!changed.hasAny(["o_search"]) || request.resource.data.get("o_search", 0) == resource.data.get("o_search", 0) + 1) &&
           (!changed.hasAny(["o_direct"]) || request.resource.data.get("o_direct", 0) == resource.data.get("o_direct", 0) + 1) &&
           (!changed.hasAny(["o_other"]) || request.resource.data.get("o_other", 0) == resource.data.get("o_other", 0) + 1) &&
-          (!changed.hasAny(["s_youtube"]) || request.resource.data.get("s_youtube", 0) == resource.data.get("s_youtube", 0) + 1) &&
-          (!changed.hasAny(["s_chzzk"]) || request.resource.data.get("s_chzzk", 0) == resource.data.get("s_chzzk", 0) + 1) &&
+          (!changed.hasAny(["s_live"]) || request.resource.data.get("s_live", 0) == resource.data.get("s_live", 0) + 1) &&
+          (!changed.hasAny(["s_ytshorts"]) || request.resource.data.get("s_ytshorts", 0) == resource.data.get("s_ytshorts", 0) + 1) &&
           (!changed.hasAny(["s_instagram"]) || request.resource.data.get("s_instagram", 0) == resource.data.get("s_instagram", 0) + 1) &&
           (!changed.hasAny(["s_tiktok"]) || request.resource.data.get("s_tiktok", 0) == resource.data.get("s_tiktok", 0) + 1) &&
           (!changed.hasAny(["s_offline"]) || request.resource.data.get("s_offline", 0) == resource.data.get("s_offline", 0) + 1) &&
+          (!changed.hasAny(["s_ytother"]) || request.resource.data.get("s_ytother", 0) == resource.data.get("s_ytother", 0) + 1) &&
           (!changed.hasAny(["s_search"]) || request.resource.data.get("s_search", 0) == resource.data.get("s_search", 0) + 1) &&
           (!changed.hasAny(["s_direct"]) || request.resource.data.get("s_direct", 0) == resource.data.get("s_direct", 0) + 1) &&
           (!changed.hasAny(["s_other"]) || request.resource.data.get("s_other", 0) == resource.data.get("s_other", 0) + 1);
