@@ -25,6 +25,9 @@ export default function Concert({ page, open, setOpen }: { page: PageContent; op
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
+  // 주문서처럼 처음에는 접어 둠: 제목·소개만 보이고 '공연 정보 보기'를 누르면 장소·좌석·예매가 펼쳐짐
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded || open;
 
   const manual = useMemo(
     () => new Set(String(c.bookedSeats || "").toUpperCase().split(/[\s,]+/).filter(Boolean)),
@@ -145,7 +148,22 @@ export default function Concert({ page, open, setOpen }: { page: PageContent; op
             {c.description}
           </p>
         )}
-        <div className="cards">
+        {!shown && (
+          <button
+            type="button"
+            className="btn line"
+            style={{ marginTop: 4 }}
+            onClick={() => {
+              setExpanded(true);
+              setTimeout(() => document.getElementById("concert-more")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+            }}
+          >
+            공연 정보 보기
+          </button>
+        )}
+        {shown && (
+          <>
+        <div className="cards" id="concert-more">
           <div className="card">
             <div>장소</div>
             <div>{c.venue}</div>
@@ -334,6 +352,8 @@ export default function Concert({ page, open, setOpen }: { page: PageContent; op
               </form>
             )}
           </div>
+        )}
+          </>
         )}
       </div>
     </section>
