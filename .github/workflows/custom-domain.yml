@@ -1,0 +1,24 @@
+# heebonyang.com 연결 (Firebase Hosting 커스텀 도메인 · 관리자 로그인 승인 도메인). tools/domain/run.txt 를 바꿔 올리면 실행
+name: Custom domain
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/domain/run.txt]
+  workflow_dispatch:
+
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock google-auth-library@9
+      - env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/domain/setup.mjs
