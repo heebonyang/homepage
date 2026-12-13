@@ -17,8 +17,9 @@ jobs:
           node-version: 22
       - name: 지금 DNS (인터넷에서 보이는 값)
         run: |
-          for t in NS A TXT; do echo "heebonyang.com $t:"; dig +short heebonyang.com $t @8.8.8.8; done
+          for t in NS A AAAA TXT CAA; do echo "heebonyang.com $t:"; dig +short heebonyang.com $t @8.8.8.8; done
           echo "www.heebonyang.com CNAME:"; dig +short www.heebonyang.com CNAME @8.8.8.8
+          echo "https 응답:"; curl -sS -o /dev/null -w "%{http_code} %{ssl_verify_result}\n" https://heebonyang.com/ || true
       - run: npm i --no-save --no-package-lock google-auth-library@9
       - env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
