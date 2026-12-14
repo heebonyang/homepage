@@ -185,8 +185,8 @@ $('lights').innerHTML=Array.from({length:40},(_,i)=>`<circle cx="${15+i*30}" cy=
 
 const ts=m=>m.at&&m.at.toMillis?m.at.toMillis():Date.now();
 const age=m=>{const h=(Date.now()-ts(m))/H;return h<12?0:h<48?1:2};
-// 첫 라이브(12/14)부터는 'Day N · 월/일', 그 전 글은 날짜만
-const dayLabel=t=>{const d=new Date(t),n=Math.floor((t-DAY1)/86400e3)+1,md=`${d.getMonth()+1}/${d.getDate()}`;return n>=1?`Day ${n} · ${md}`:md};
+// 날짜만 (Day 번호는 홈페이지에 보이지 않고 관리자에서만)
+const dayLabel=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
 
 function render(){
   sand.querySelectorAll('.msg').forEach(e=>e.remove());

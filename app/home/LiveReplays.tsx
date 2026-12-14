@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Replay } from "./day100";
 
-// LIVE 칸 맨 아래: Day 100 세로 라이브 다시보기 (Day 100 앱에 붙인 링크, 최근 것부터)
+// LIVE 칸 맨 아래: 세로 라이브 다시보기 (Day 100 앱에 붙인 링크, 최근 것부터). 홈페이지에는 Day 번호 없이 날짜만
 const SHOW = 6;
 
 export default function LiveReplays({ replays }: { replays: Replay[] }) {
@@ -18,14 +18,13 @@ export default function LiveReplays({ replays }: { replays: Replay[] }) {
       <ul className="replays-list">
         {list.map((r) => (
           <li key={r.date}>
-            <a href={r.url} target="_blank" rel="noopener" aria-label={`Day ${r.day} 세로 라이브 다시보기`}>
+            <a href={r.url} target="_blank" rel="noopener" aria-label={`${Number(r.date.slice(5, 7))}월 ${Number(r.date.slice(8))}일 세로 라이브 다시보기`}>
               <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden>
                 <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
               </svg>
-              <b className="serif">Day {r.day}</b>
-              <small>
+              <b className="serif">
                 {Number(r.date.slice(5, 7))}.{Number(r.date.slice(8))}
-              </small>
+              </b>
             </a>
           </li>
         ))}
