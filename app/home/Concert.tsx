@@ -251,6 +251,17 @@ export default function Concert({ page, open, setOpen }: { page: PageContent; op
               {c.ticketButton}
             </a>
             {!ticketOpen && !c.ticketUrl && <p className="ticket-closed">예매가 열리면 이 자리에서 좌석을 골라 예매할 수 있어요.</p>}
+            {/* 주문서처럼 다시 접기 */}
+            <button
+              type="button"
+              className="btn line concert-close"
+              onClick={() => {
+                setExpanded(false);
+                setTimeout(() => document.getElementById("concert")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
+            >
+              공연 정보 닫기
+            </button>
           </>
         )}
 

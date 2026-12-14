@@ -285,3 +285,6 @@
 .hb .replays-list small{font-size:11px;color:rgba(220,229,244,.5);margin-left:auto}
 .hb .replays-more{display:block;margin:12px auto 0;background:none;border:0;color:rgba(220,229,244,.7);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @media (max-width:420px){.hb .replays-list{grid-template-columns:repeat(2,1fr)}}
+
+.hb .concert-close{opacity:.75;border-style:dashed}
+.hb .concert-close:hover{opacity:1}
