@@ -46,8 +46,6 @@ button{font:16px "Gowun Dodum",sans-serif;min-height:44px;padding:0 18px;border-
 .primary{background:var(--violet);color:#141a33}
 .ghost{background:transparent;color:var(--ink);border:1px solid #3a4675}
 .count{font-size:13px;color:var(--muted);width:3.5em;text-align:right}
-.player{padding:14px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;border-top:1px solid #2a3360;color:var(--muted);font-size:15px}
-.player .now{color:var(--ink)}
 .archive{padding:18px max(5vw,16px) 40px}
 .archive h2{font-size:20px;font-weight:400;margin:0 0 10px}
 .archive ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -112,11 +110,6 @@ button{font:16px "Gowun Dodum",sans-serif;min-height:44px;padding:0 18px;border-
   <button class="ghost" type="button" id="toggle">지난 글 보기</button>
 </form>
 
-<div class="player">
-  <button class="ghost" type="button" id="play">▶ 해변에서 듣기</button>
-  <span class="now" id="now">양희본 0집</span>
-  <audio id="audio" preload="none"></audio>
-</div>
 
 <section class="archive hidden" id="archive">
   <h2>파도가 지나간 자리</h2>
@@ -132,12 +125,6 @@ import {getFirestore,collection,query,orderBy,limit,onSnapshot,serverTimestamp,d
 //    (메인 홈페이지와 같은 방식. 코드에 키를 적어 두지 않아도 되고, 값이 바뀌어도 그대로 맞음)
 const firebaseConfig=await fetch('/__/firebase/init.json').then(r=>r.json());
 
-// ② /guest/music 폴더에 올린 음원 파일 이름과 곡명 (0집)
-const TRACKS=[
-  {file:"01.mp3",name:"사랑은"},
-  {file:"02.mp3",name:"이파겟츄"}
-];
-const MUSIC_DIR='/guest/music/';
 
 const db=getFirestore(initializeApp(firebaseConfig));
 // 테스트 때만: 설정에 emulatorHost 가 있으면 테스트용 데이터베이스(에뮬레이터)에 연결 (실제 사이트 설정에는 없음)
@@ -300,14 +287,6 @@ $('toggle').addEventListener('click',()=>{
   if(!a.classList.contains('hidden'))a.scrollIntoView({behavior:'smooth'});
 });
 
-const audio=$('audio');let ti=0;
-const load=i=>{ti=(i+TRACKS.length)%TRACKS.length;audio.src=MUSIC_DIR+TRACKS[ti].file;$('now').textContent='♪ '+TRACKS[ti].name};
-load(0);
-$('play').addEventListener('click',()=>{
-  if(audio.paused){audio.play().then(()=>$('play').textContent='❚❚ 멈춤').catch(()=>{})}
-  else{audio.pause();$('play').textContent='▶ 해변에서 듣기'}
-});
-audio.addEventListener('ended',()=>{load(ti+1);audio.play().catch(()=>{})});
 </script>
 </body>
 </html>
