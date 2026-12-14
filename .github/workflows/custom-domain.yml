@@ -22,11 +22,17 @@ jobs:
           echo "https 응답:"; curl -sS -o /dev/null -w "%{http_code} %{ssl_verify_result}\n" https://heebonyang.com/ || true
       - name: SERVFAIL 원인 살피기 (응답 상태)
         run: |
-          for q in "heebonyang.com CAA" "heebonyang.com DS" "_acme-challenge.heebonyang.com TXT" "www.heebonyang.com CAA"; do
-            for s in 8.8.8.8 1.1.1.1 ns.gabia.co.kr; do
-              echo "$q @$s → $(dig $q @$s +time=5 +tries=1 | grep -oE 'status: [A-Z]+' | head -1)"
+          for t in A AAAA TXT CAA NS SOA TYPE65 TYPE64 DS DNSKEY; do
+            line="heebonyang.com $t:"
+            for s in ns.gabia.co.kr ns1.gabia.co.kr ns.gabia.net 8.8.8.8; do
+              u=$(dig heebonyang.com $t @$s +time=4 +tries=1 +norec | grep -oE 'status: [A-Z]+' | cut -d' ' -f2)
+              tc=$(dig heebonyang.com $t @$s +tcp +time=4 +tries=1 +norec | grep -oE 'status: [A-Z]+' | cut -d' ' -f2)
+              line="$line  $s udp=${u:-timeout} tcp=${tc:-timeout}"
             done
+            echo "$line"
           done
+          echo "www CNAME via gabia: $(dig www.heebonyang.com CAA @ns.gabia.co.kr +norec | grep -oE 'status: [A-Z]+')"
+          echo "dnssec on 8.8.8.8: $(dig heebonyang.com A @8.8.8.8 +dnssec | grep -oE 'flags:[a-z ]+;' | head -1)"
       - run: npm i --no-save --no-package-lock google-auth-library@9
       - env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
