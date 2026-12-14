@@ -1,1 +1,1 @@
-16 2026-12-14T06:00:49Z cloudflare 네임서버 확인
+17 2026-12-14T06:02:54Z reset after cloudflare
