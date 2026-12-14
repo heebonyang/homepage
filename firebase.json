@@ -15,21 +15,6 @@
         "source": "/shop",
         "destination": "https://heebonmd.web.app",
         "type": 301
-      },
-      {
-        "source": "/overlay",
-        "destination": "https://nonalcohol-f1fe7.web.app/overlay.html",
-        "type": 302
-      },
-      {
-        "source": "/overlay-light",
-        "destination": "https://nonalcohol-f1fe7.web.app/overlay.html?light",
-        "type": 302
-      },
-      {
-        "source": "/overlay-bare",
-        "destination": "https://nonalcohol-f1fe7.web.app/overlay.html?bare",
-        "type": 302
       }
     ],
     "rewrites": [

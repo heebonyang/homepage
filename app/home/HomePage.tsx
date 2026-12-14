@@ -9,7 +9,6 @@ import { useSiteSettings } from "../siteSettings";
 import { BRIDGE_SVG } from "./bridge";
 import Concert from "./Concert";
 import Live from "./Live";
-import LiveReplays from "./LiveReplays";
 import { useDay100 } from "./day100";
 import LiveLetter from "./LiveLetter";
 import Lounge from "./Lounge";
@@ -111,7 +110,6 @@ export default function HomePage() {
               <Live live={page.live} restToday={!!day100?.restToday} />
             </div>
             <LiveLetter />
-            {day100 && <LiveReplays replays={day100.replays} />}
           </div>
         </div>
       </div>

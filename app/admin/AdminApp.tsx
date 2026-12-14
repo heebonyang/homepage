@@ -5,7 +5,6 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { doc, setDoc } from "firebase/firestore/lite";
 import { getFirebase, type FirebaseServices } from "../firebase";
 import AnalyticsDashboard from "./AnalyticsDashboard";
-import LiveOverlayLinks from "./LiveOverlayLinks";
 import { ADMIN_KEY } from "../analytics";
 import LiveLettersManager from "./LiveLettersManager";
 import OrdersManager from "./OrdersManager";
@@ -453,10 +452,7 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
       {section === "orders" && <OrdersManager fb={fb} />}
 
       {section === "letters" && (
-        <>
-          <LiveOverlayLinks />
-          <LiveLettersManager fb={fb} />
-        </>
+        <LiveLettersManager fb={fb} />
       )}
 
       {section === "sand" && <SandManager fb={fb} />}
