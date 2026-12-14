@@ -20,14 +20,14 @@ jobs:
           for t in NS A AAAA TXT CAA; do echo "heebonyang.com $t:"; dig +short heebonyang.com $t @8.8.8.8; done
           echo "www.heebonyang.com CNAME:"; dig +short www.heebonyang.com CNAME @8.8.8.8
           echo "https 응답:"; curl -sS -o /dev/null -w "%{http_code} %{ssl_verify_result}\n" https://heebonyang.com/ || true
-      - name: SERVFAIL 원인 살피기
+      - name: SERVFAIL 원인 살피기 (대소문자 섞은 질문 · EDNS)
         run: |
-          for i in 1 2 3; do for s in 8.8.8.8 8.8.4.4 1.1.1.1 9.9.9.9; do echo "A @$s: $(dig heebonyang.com A @$s +time=4 +tries=1 | grep -oE 'status: [A-Z]+') $(dig +short heebonyang.com A @$s)"; done; sleep 5; done
-          echo "--- .com 레지스트리에 등록된 DS(DNSSEC) / NS:"
-          dig DS heebonyang.com @a.gtld-servers.net +norec | grep -E "status|IN\s+DS" ; dig NS heebonyang.com @a.gtld-servers.net +norec | grep -E "IN\s+NS|IN\s+A"
-          echo "--- 가비아 DNSKEY:"; dig DNSKEY heebonyang.com @ns.gabia.co.kr +norec +short | head -3
-          echo "--- 구글 DNS 상세(EDE):"; dig heebonyang.com A @8.8.8.8 | grep -iE "status|EDE|OPT|;; " | head -8
-          echo "--- 구글 DoH:"; curl -s "https://dns.google/resolve?name=heebonyang.com&type=A&cd=0" | head -c 600; echo
+          for s in ns.gabia.co.kr ns1.gabia.co.kr ns.gabia.net; do
+            echo "$s 대소문자: $(dig HeEbOnYaNg.CoM A @$s +norec +time=4 +tries=1 | grep -E 'status|^HeEb|^heeb' | tr '\n' ' ')"
+            echo "$s CAA 대소문자: $(dig hEeBoNyAnG.cOm CAA @$s +norec +time=4 +tries=1 | grep -oE 'status: [A-Z]+')"
+            echo "$s EDNS없음: $(dig heebonyang.com A @$s +norec +noedns +time=4 +tries=1 | grep -oE 'status: [A-Z]+')"
+            echo "$s 쿠키: $(dig heebonyang.com A @$s +norec +cookie +time=4 +tries=1 | grep -oE 'status: [A-Z]+|BADCOOKIE')"
+          done
       - run: npm i --no-save --no-package-lock google-auth-library@9
       - env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
