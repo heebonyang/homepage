@@ -9,7 +9,7 @@
 const PROJECT = 'heebonyang';
 // CD 한 장 가격 (택배비 포함): 관리자 '홈페이지 문구 › 주문 › 1장 가격'을 읽어 씀. 못 읽으면 아래 값
 const PRICE = 20000;
-const ADMIN_URL = 'https://heebonyang.web.app/admin';
+const ADMIN_URL = 'https://heebonyang.com/admin';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 
 // 5분마다 checkNewOrders 를 실행하도록 등록 (여러 번 실행해도 하나만 남음)

@@ -523,7 +523,7 @@ export default function AdminApp() {
           <p className="text-stone-400">불러오는 중…</p>
         ) : fb === null ? (
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
-            Firebase 설정을 찾지 못했어요. 배포된 사이트(heebonyang.web.app/admin)에서 열어 주세요.
+            Firebase 설정을 찾지 못했어요. 배포된 사이트(heebonyang.com/admin)에서 열어 주세요.
           </p>
         ) : !user ? (
           <div className="max-w-sm mx-auto mt-16 text-center">

@@ -188,7 +188,7 @@ export function trackOrderSubmit() {
 }
 
 // ── 링크 만들기 (관리자) ─────────────────────────────────────────────
-export const SITE = "https://heebonyang.web.app/";
+export const SITE = "https://heebonyang.com/";
 export type LinkKind = "live" | "ytshorts" | "instagram" | "tiktok" | "offline";
 export const LINK_KINDS: { kind: LinkKind; label: string; source: string; medium: string; perDay: boolean; where: string }[] = [
   { kind: "live", label: "유튜브 세로 라이브 (Day N)", source: "youtube", medium: "live", perDay: true, where: "라이브 설명란 · 고정 댓글" },

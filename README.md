@@ -1,6 +1,6 @@
 # 양희본 · Heebon Yang
 
-양희본의 홈페이지입니다. https://heebonyang.web.app
+양희본의 홈페이지입니다. https://heebonyang.com (예전 주소 heebonyang.web.app 도 그대로 열림)
 
 탭 없이 한 페이지(0집 → 발매곡 → 라운지(공지 / 방명록) → 문의)로 보여 주고, 관리자 페이지(`/admin`)가 있습니다. 0집 CD 구매는 0집 페이지(https://heebonmd.web.app)에서 하고, 예전 주소 `/shop`도 그리로 연결됩니다.
 

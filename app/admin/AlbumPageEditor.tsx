@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore/lite";
 import type { FirebaseServices } from "../firebase";
 import { imageSrc, mergePage, PAGE_DOC } from "../home/pageContent";
 
-// 홈페이지(heebonyang.web.app) 문구를 고치는 곳.
+// 홈페이지(heebonyang.com) 문구를 고치는 곳.
 // 저장하면 Firestore settings/albumPage 에 들어가고, 홈페이지가 열릴 때 이 값을 읽어 씀 (배포 필요 없음).
 // 저장된 값이 없거나 빠진 칸은 app/home/pageContent.ts 의 처음 값으로 보여줌.
 const DOC = PAGE_DOC;
@@ -242,7 +242,7 @@ export default function AlbumPageEditor({ fb }: { fb: FirebaseServices }) {
       <p className="text-sm text-stone-500">
         홈페이지(
         <a href="/" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-          heebonyang.web.app
+          heebonyang.com
         </a>
         ) 문구예요. 저장하면 홈페이지를 새로고침했을 때 바로 반영돼요. 남은 수량은 &lsquo;0집 CD&rsquo;, 주문은 &lsquo;0집 주문&rsquo;, 예매는
         &lsquo;공연 예매&rsquo;에서 관리해요.

@@ -11,7 +11,7 @@ const gowun = Gowun_Batang({ subsets: ["latin"], weight: ["400", "700"], display
 export const metadata: Metadata = {
   title: "양희본",
   description: "양희본 0집 CD · 매일 밤 유튜브 세로 라이브 · 2027년 3월 27일 부산 공연",
-  metadataBase: new URL("https://heebonyang.web.app"),
+  metadataBase: new URL("https://heebonyang.com"),
   // 링크를 카톡·인스타에 붙였을 때 보이는 썸네일: 0집 자켓
   openGraph: {
     title: "양희본",

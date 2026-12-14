@@ -3,7 +3,7 @@ import { useState } from "react";
 
 // 프리즘(PRISM) 웹 위젯에 붙여 넣을 세로 라이브 현황표 주소
 // 현황표 자체는 Day 100 앱(nonalcohol-f1fe7)의 overlay.html. 홈페이지 주소(/overlay…)는 그리로 넘겨 줌 (firebase.json redirects)
-const SITE = "https://heebonyang.web.app";
+const SITE = "https://heebonyang.com";
 const LINKS = [
   { path: "/overlay", name: "기본", desc: "어두운 반투명 카드 · 밝은 화면 위에서도 잘 보여요" },
   { path: "/overlay-light", name: "밝은 카드", desc: "밤 바다처럼 어두운 화면 위에 잘 어울려요" },
