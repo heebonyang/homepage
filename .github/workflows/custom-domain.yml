@@ -20,6 +20,13 @@ jobs:
           for t in NS A AAAA TXT CAA; do echo "heebonyang.com $t:"; dig +short heebonyang.com $t @8.8.8.8; done
           echo "www.heebonyang.com CNAME:"; dig +short www.heebonyang.com CNAME @8.8.8.8
           echo "https 응답:"; curl -sS -o /dev/null -w "%{http_code} %{ssl_verify_result}\n" https://heebonyang.com/ || true
+      - name: SERVFAIL 원인 살피기 (응답 상태)
+        run: |
+          for q in "heebonyang.com CAA" "heebonyang.com DS" "_acme-challenge.heebonyang.com TXT" "www.heebonyang.com CAA"; do
+            for s in 8.8.8.8 1.1.1.1 ns.gabia.co.kr; do
+              echo "$q @$s → $(dig $q @$s +time=5 +tries=1 | grep -oE 'status: [A-Z]+' | head -1)"
+            done
+          done
       - run: npm i --no-save --no-package-lock google-auth-library@9
       - env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
