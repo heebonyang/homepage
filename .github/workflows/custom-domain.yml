@@ -33,4 +33,5 @@ jobs:
         run: |
           trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          if grep -q "reset" tools/domain/run.txt; then export RESET=1; fi
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/domain/setup.mjs

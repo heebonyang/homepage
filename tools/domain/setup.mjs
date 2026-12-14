@@ -20,9 +20,29 @@ const H = `https://firebasehosting.googleapis.com/v1beta1/projects/${PROJECT}/si
 
 async function ensure(id, body) {
   const got = await call("GET", `${H}/${id}`);
-  if (got.status === 200) return console.log(`- ${id}: 이미 등록돼 있어요`);
+  if (got.status === 200 && !got.data?.deleteTime) return console.log(`- ${id}: 이미 등록돼 있어요`);
   const made = await call("POST", `${H}?customDomainId=${id}`, body);
-  console.log(`- ${id}: 등록 ${made.status === 200 ? "완료" : `실패 (${made.status}) ${JSON.stringify(made.data).slice(0, 300)}`}`);
+  if (made.status === 200) return console.log(`- ${id}: 새로 등록했어요`);
+  // 지움 대기 중이라 새로 만들 수 없으면 되살림 (인증서 발급은 다시 시도됨)
+  if (got.data?.deleteTime) {
+    const u = await call("POST", `${H}/${id}:undelete`, {});
+    return console.log(`- ${id}: 되살림 ${u.status === 200 ? "완료" : `실패 (${u.status}) ${JSON.stringify(u.data).slice(0, 300)}`}`);
+  }
+  console.log(`- ${id}: 등록 실패 (${made.status}) ${JSON.stringify(made.data).slice(0, 300)}`);
+}
+
+// RESET=1: 인증서 발급이 멈췄을 때, 도메인을 지웠다가 다시 추가해서 처음부터 다시 시작 (가비아 DNS 값은 그대로)
+if (process.env.RESET === "1") {
+  console.log("== 0. 지웠다가 다시 추가");
+  for (const id of [WWW, APEX]) {
+    const del = await call("DELETE", `${H}/${id}`);
+    console.log(`- ${id}: 지우기 ${del.status === 200 ? "요청함" : `(${del.status}) ${JSON.stringify(del.data).slice(0, 200)}`}`);
+    for (let i = 0; i < 24; i++) {
+      const g = await call("GET", `${H}/${id}`);
+      if (g.status === 404 || g.data?.deleteTime) break;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
 }
 
 console.log("== 1. 커스텀 도메인 등록");
