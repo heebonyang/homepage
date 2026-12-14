@@ -44,6 +44,7 @@ for (const id of [APEX, WWW]) {
   for (const set of req) for (const rec of set.records ?? []) console.log(`  넣을 값: ${set.domainName}  ${rec.type}  ${rec.rdata}  (${rec.requiredAction ?? "ADD"})`);
   for (const set of cur) for (const rec of set.records ?? []) console.log(`  지금 DNS: ${set.domainName}  ${rec.type}  ${rec.rdata}`);
   for (const iss of data.issues ?? []) console.log(`  안내: ${iss.message ?? JSON.stringify(iss)}`);
+  console.log(`  cert 전체: ${JSON.stringify(data.cert ?? {})}`);
 }
 
 console.log("\n== 3. 관리자 로그인 승인된 도메인");
