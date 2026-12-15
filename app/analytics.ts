@@ -11,7 +11,8 @@ import { getFirebase } from "./firebase";
 // 브라우저에는 '오늘 이미 셌음' 표시와 마지막으로 들어온 채널(30일)만 남김 → 다음에 직접 들어와 주문해도 그 채널 전환으로 잡힘.
 // 관리자(본인)가 로그인했던 브라우저와 자동 프로그램은 세지 않음.
 
-// 채널: 유튜브 세로 라이브 / 쇼츠(유튜브 쇼츠 · 인스타 릴스 · 틱톡) / 오프라인 QR / 그 밖
+// 채널: 유튜브 세로 라이브 / 쇼츠(유튜브 쇼츠 · 인스타 · 틱톡) / 오프라인 QR / 그 밖
+// 12/15 부터 대시보드는 유입 경로를 나누지 않고 모두 합쳐 보여 줌. 기록은 예전 링크와의 호환을 위해 채널별로 그대로 쌓음
 export const CHANNELS = ["live", "ytshorts", "instagram", "tiktok", "offline", "ytother", "search", "direct", "other"] as const;
 export type Channel = (typeof CHANNELS)[number];
 export const CHANNEL_LABELS: Record<Channel, string> = {
@@ -25,13 +26,6 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   direct: "직접",
   other: "기타",
 };
-// 대시보드 네 묶음
-export const GROUPS: { id: string; label: string; channels: Channel[] }[] = [
-  { id: "live", label: "라이브", channels: ["live"] },
-  { id: "shorts", label: "쇼츠", channels: ["ytshorts", "instagram", "tiktok"] },
-  { id: "offline", label: "오프라인", channels: ["offline"] },
-  { id: "direct", label: "직접 방문 · 기타", channels: ["direct", "search", "ytother", "other"] },
-];
 // 예전 구성(12/12 이전)에서 쌓인 칸 이름 → 지금 채널. 예전 'youtube'는 라이브 링크, 치지직도 라이브
 // (instagram · tiktok · offline 은 이름이 같아서 그대로 합쳐짐)
 export const LEGACY_CHANNELS: Record<string, Channel> = { youtube: "live", chzzk: "live" };
@@ -188,21 +182,6 @@ export function trackOrderSubmit() {
     .catch(() => {});
 }
 
-// ── 링크 만들기 (관리자) ─────────────────────────────────────────────
+// ── 사이트 주소 (관리자 '유입 분석'에 보여 주는 주소 · QR) ─────────────────
+// 유입 경로를 나누지 않고 이 주소 하나로 씀. 예전 꼬리표(utm) 링크로 들어와도 위에서 그대로 셈
 export const SITE = "https://heebonyang.com/";
-export type LinkKind = "live" | "ytshorts" | "instagram" | "tiktok" | "offline";
-export const LINK_KINDS: { kind: LinkKind; label: string; source: string; medium: string; perDay: boolean; where: string }[] = [
-  { kind: "live", label: "유튜브 세로 라이브 (Day N)", source: "youtube", medium: "live", perDay: true, where: "라이브 설명란 · 고정 댓글" },
-  { kind: "ytshorts", label: "유튜브 쇼츠", source: "youtube", medium: "shorts", perDay: false, where: "쇼츠 설명란 · 고정 댓글 · 채널 정보 링크" },
-  { kind: "instagram", label: "인스타 (릴스 · 프로필 링크)", source: "instagram", medium: "shorts", perDay: false, where: "인스타 프로필 링크" },
-  { kind: "tiktok", label: "틱톡 (영상 · 프로필 링크)", source: "tiktok", medium: "shorts", perDay: false, where: "틱톡 프로필 링크" },
-  { kind: "offline", label: "오프라인 QR", source: "offline", medium: "qr", perDay: false, where: "CD · 공연 · 직접 건네는 QR 하나로" },
-];
-
-export function buildLink(kind: LinkKind, day: number | null) {
-  const k = LINK_KINDS.find((x) => x.kind === kind)!;
-  const camp = k.perDay && day ? `day-${day}` : "";
-  const qs = new URLSearchParams({ utm_source: k.source, utm_medium: k.medium });
-  if (camp) qs.set("utm_campaign", camp);
-  return `${SITE}?${qs.toString()}`;
-}

@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, getDocs } from "firebase/firestore/lite";
 import type { FirebaseServices } from "../firebase";
-import { buildLink, CHANNEL_LABELS, CHANNELS, GROUPS, kstDay, LINK_KINDS, normalizeCounts, type Channel, type LinkKind } from "../analytics";
+import { CHANNELS, kstDay, normalizeCounts, SITE, type Channel } from "../analytics";
 import { DAY100_DAYS, DAY100_START } from "../home/day100";
 
-// 관리자 '유입 분석': 채널별 추적 링크 만들기 + 방문·주문 숫자 (stats · statsCamp, app/analytics.ts 참고)
+// 관리자 '유입 분석': 사이트 주소 하나(heebonyang.com) + 방문·주문 숫자 (stats, app/analytics.ts 참고)
+// 유입 경로는 구분하지 않음 (기록은 예전처럼 채널별로 쌓이지만 화면에서는 모두 합쳐서 보여 줌)
 type Counts = Record<string, number>;
 type Period = "today" | "week" | "all";
 const PERIOD_LABELS: Record<Period, string> = { today: "오늘", week: "최근 7일", all: "100일 전체" };
@@ -19,18 +20,6 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%`
 const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
 
 const VIOLET = "#7C5CFF";
-const CH_COLORS: Record<Channel, string> = {
-  live: "#FF4D4D",
-  ytshorts: "#FF8A3D",
-  instagram: "#D6409F",
-  tiktok: "#1F2937",
-  offline: "#F59E0B",
-  ytother: "#FCA5A5",
-  search: "#3B82F6",
-  direct: "#7C5CFF",
-  other: "#A8A29E",
-};
-const GROUP_COLORS: Record<string, string> = { live: "#FF4D4D", shorts: "#D6409F", offline: "#F59E0B", direct: "#7C5CFF" };
 
 function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -42,27 +31,22 @@ function Card({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-// ── 링크 만들기 ──────────────────────────────────────────────────────
-function LinkMaker() {
-  const today = dayNo(kstDay());
-  const [kind, setKind] = useState<LinkKind>("live");
-  const [day, setDay] = useState(Math.min(DAY100_DAYS, Math.max(1, today)));
+// ── 사이트 주소 · QR ─────────────────────────────────────────────────
+// 어디에 걸든 이 주소 하나. 예전에 걸어 둔 링크(꼬리표 붙은 주소·heebonyang.web.app)와 QR도 그대로 열리고 세짐
+function SiteLink() {
+  const url = SITE.replace(/\/$/, "");
   const [copied, setCopied] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
-  const k = LINK_KINDS.find((x) => x.kind === kind)!;
-  const url = buildLink(kind, k.perDay ? day : null);
-  const isQr = kind === "offline";
 
   useEffect(() => {
-    setCopied(false);
-    setQr(null);
-    if (!isQr) return;
     let alive = true;
-    import("qrcode").then((Q) => Q.toDataURL(url, { width: 600, margin: 2, color: { dark: "#1E1B4B", light: "#FFFFFF" } })).then((d) => alive && setQr(d));
+    import("qrcode")
+      .then((Q) => Q.toDataURL(url, { width: 1200, margin: 4, color: { dark: "#1E1B4B", light: "#FFFFFF" } }))
+      .then((d) => alive && setQr(d));
     return () => {
       alive = false;
     };
-  }, [url, isQr]);
+  }, [url]);
 
   const copy = async () => {
     await navigator.clipboard.writeText(url);
@@ -72,57 +56,28 @@ function LinkMaker() {
 
   return (
     <section className="grid min-w-0 gap-3 rounded-2xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5">
-      <h3 className="font-bold text-violet-900">링크 만들기</h3>
-      <div className="flex flex-wrap gap-2">
-        <select
-          value={kind}
-          onChange={(e) => setKind(e.target.value as LinkKind)}
-          className="min-w-0 flex-1 rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm"
-          aria-label="어디에 걸 링크인지"
-        >
-          {LINK_KINDS.map((x) => (
-            <option key={x.kind} value={x.kind}>
-              {x.label}
-            </option>
-          ))}
-        </select>
-        {k.perDay && (
-          <label className="flex items-center gap-2 rounded-lg border border-violet-200 bg-white px-3 text-sm">
-            Day
-            <input
-              type="number"
-              min={1}
-              max={DAY100_DAYS}
-              value={day}
-              onChange={(e) => setDay(Math.min(DAY100_DAYS, Math.max(1, Number(e.target.value) || 1)))}
-              className="w-16 py-2 tabular-nums focus:outline-none"
-              aria-label="라이브 회차"
-            />
-          </label>
+      <h3 className="font-bold text-violet-900">사이트 주소</h3>
+      <div className="flex flex-wrap items-center gap-3">
+        {qr && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={qr} alt="heebonyang.com QR 코드" className="h-24 w-24 rounded-lg border border-violet-100 bg-white" />
         )}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 text-xs text-stone-700 border border-violet-100">{url}</code>
-        <button type="button" onClick={copy} className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">
-          {copied ? "복사했어요" : "복사"}
-        </button>
-      </div>
-      {isQr && qr && (
-        <div className="flex items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt="QR 코드" className="h-28 w-28 rounded-lg border border-violet-100 bg-white" />
-          <a href={qr} download="heebonyang-qr.png" className="text-sm font-semibold text-violet-700 underline">
-            QR 이미지 받기 (PNG)
-          </a>
+        <div className="grid min-w-0 flex-1 gap-2">
+          <code className="w-fit break-all rounded-lg border border-violet-100 bg-white px-3 py-2 text-sm font-semibold text-violet-900 sm:text-base">{url.replace("https://", "")}</code>
+          <div className="flex flex-wrap gap-2 text-sm">
+            <button type="button" onClick={copy} className="rounded-full bg-violet-600 px-4 py-1.5 font-semibold text-white hover:bg-violet-700">
+              {copied ? "복사했어요" : "주소 복사"}
+            </button>
+            {qr && (
+              <a href={qr} download="heebonyang-qr.png" className="rounded-full border border-violet-300 px-4 py-1.5 font-semibold text-violet-700 hover:bg-violet-100">
+                QR 이미지 받기
+              </a>
+            )}
+          </div>
         </div>
-      )}
+      </div>
       <p className="text-xs text-stone-500">
-        걸 곳: {k.where}.{" "}
-        {k.perDay
-          ? "라이브마다 그날 Day 번호로 링크를 새로 만들어 걸어 주세요. 어느 회차가 사람을 데려왔는지 따로 셀 수 있어요."
-          : isQr
-            ? "CD에 넣든 공연에서 보여 주든 직접 건네든, 이 QR 하나만 쓰면 돼요."
-            : "한 번 걸어 두면 계속 써요."}
+        유튜브·인스타·틱톡·CD·공연 어디에 걸든 이 주소 하나만 쓰면 돼요. 예전에 걸어 둔 링크와 인쇄한 QR도 그대로 열리고 방문자로 세져요.
       </p>
     </section>
   );
@@ -131,16 +86,12 @@ function LinkMaker() {
 // ── 대시보드 ─────────────────────────────────────────────────────────
 export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
   const [days, setDays] = useState<Record<string, Counts> | null>(null);
-  const [camps, setCamps] = useState<Record<string, Counts>>({});
   const [period, setPeriod] = useState<Period>("all");
   const [error, setError] = useState("");
 
   const reload = useCallback(() => {
-    Promise.all([getDocs(collection(fb.db, "stats")), getDocs(collection(fb.db, "statsCamp"))])
-      .then(([s, c]) => {
-        setDays(Object.fromEntries(s.docs.map((d) => [d.id, normalizeCounts(d.data() as Counts)])));
-        setCamps(Object.fromEntries(c.docs.filter((d) => d.id.startsWith("day-")).map((d) => [d.id, normalizeCounts(d.data() as Counts)])));
-      })
+    getDocs(collection(fb.db, "stats"))
+      .then((s) => setDays(Object.fromEntries(s.docs.map((d) => [d.id, normalizeCounts(d.data() as Counts)]))))
       .catch(() => setError("불러오지 못했어요. 관리자 계정으로 로그인했는지 확인해 주세요."));
   }, [fb]);
   useEffect(reload, [reload]);
@@ -188,22 +139,6 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
 
   const vis = sumMetric(total, "u");
   const sent = sumMetric(total, "s");
-  const row = (chs: Channel[]) => ({
-    u: chs.reduce((a, ch) => a + sumMetric(total, "u", ch), 0),
-    s: chs.reduce((a, ch) => a + sumMetric(total, "s", ch), 0),
-  });
-  const groupRows = GROUPS.map((g) => ({ ...g, ...row(g.channels), subs: g.channels.map((ch) => ({ ch, ...row([ch]) })) }));
-  const maxG = Math.max(1, ...groupRows.map((r) => r.u));
-
-  const campRows = Object.entries(camps)
-    .map(([id, c]) => {
-      const n = /^day-(\d+)$/.exec(id)?.[1];
-      const next = n ? trend[Number(n)] : undefined; // 라이브 다음 날
-      return { id, n: n ? Number(n) : null, u: sumMetric(c, "u"), s: sumMetric(c, "s"), next };
-    })
-    .sort((a, b) => (a.n ?? 1000) - (b.n ?? 1000) || a.id.localeCompare(b.id));
-  const campLabel = (id: string) => `Day ${id.slice(4)}`;
-
   return (
     <div className="mt-8 grid min-w-0 gap-6 [&>*]:min-w-0">
       <div className="flex items-center justify-between">
@@ -215,7 +150,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
         </button>
       </div>
 
-      <LinkMaker />
+      <SiteLink />
 
       {/* 요약 */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -263,45 +198,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-stone-500">전환율 = 주문 ÷ 방문자. 방문자는 하루에 한 번만 세고, 주문은 그 사람이 마지막으로 들어온 채널(30일)로 잡혀요.</p>
-      </section>
-
-      {/* 네 묶음: 라이브 / 쇼츠 / 오프라인 / 직접 방문 · 기타 */}
-      <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
-        <h3 className="font-bold text-violet-900">어디서 왔나 · 전환율</h3>
-        <ul className="mt-4 grid gap-4">
-          {groupRows.map((g) => (
-            <li key={g.id} className="grid gap-1.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-                <span className="font-bold" style={{ color: GROUP_COLORS[g.id] }}>
-                  {g.label}
-                </span>
-                <span className="tabular-nums text-stone-600">
-                  방문 <b className="text-stone-900">{g.u}</b> · 주문 {g.s} · 전환 <b className="text-violet-700">{pct(g.s, g.u)}</b>
-                </span>
-              </div>
-              <span className="h-3 rounded-full bg-stone-100">
-                <span className="block h-full rounded-full" style={{ width: `${(g.u / maxG) * 100}%`, background: GROUP_COLORS[g.id] }} />
-              </span>
-              {g.subs.length > 1 && (g.id === "shorts" || g.u > 0) && (
-                <ul className="mt-1 grid gap-1 border-l-2 pl-3" style={{ borderColor: GROUP_COLORS[g.id] + "55" }}>
-                  {g.subs.map((r) => (
-                    <li key={r.ch} className="grid grid-cols-[minmax(0,7.5em)_1fr_auto] items-center gap-2 text-xs">
-                      <span className="truncate text-stone-600">{CHANNEL_LABELS[r.ch]}</span>
-                      <span className="h-2 rounded-full bg-stone-100">
-                        <span className="block h-full rounded-full" style={{ width: `${(r.u / maxG) * 100}%`, background: CH_COLORS[r.ch] }} />
-                      </span>
-                      <span className="tabular-nums text-stone-500">
-                        {r.u} · 주문 {r.s} · {pct(r.s, r.u)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-stone-500">꼬리표 없이 유튜브에서 넘어온 방문은 라이브인지 쇼츠인지 알 수 없어서 &lsquo;직접 방문 · 기타&rsquo;에 따로 세요.</p>
+        <p className="mt-3 text-xs text-stone-500">전환율 = 주문 ÷ 방문자. 방문자는 한 사람을 하루에 한 번만 세요.</p>
       </section>
 
       {/* Day 1 … 100 */}
@@ -343,46 +240,8 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
         )}
       </section>
 
-      {/* 회차·링크별 */}
-      <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
-        <h3 className="font-bold text-violet-900">세로 라이브 회차별</h3>
-        <p className="mt-1 text-xs text-stone-500">그 회차 라이브 링크로 들어온 방문자와 주문, 그리고 라이브 다음 날 전체 방문자가 평소보다 얼마나 늘었는지예요.</p>
-        {campRows.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-500">아직 라이브 링크로 들어온 방문이 없어요.</p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm tabular-nums">
-              <thead>
-                <tr className="text-left text-xs text-stone-500">
-                  <th className="py-1 font-normal">회차</th>
-                  <th className="py-1 text-right font-normal">방문자</th>
-                  <th className="py-1 text-right font-normal">주문</th>
-                  <th className="py-1 text-right font-normal">다음 날</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {campRows.map((r) => {
-                  const nx = r.next && !r.next.future ? r.next : undefined;
-                  const lift = nx && nx.avg ? Math.round((nx.u / nx.avg - 1) * 100) : null;
-                  return (
-                    <tr key={r.id}>
-                      <td className="py-1.5 font-medium text-stone-800">{campLabel(r.id)}</td>
-                      <td className="py-1.5 text-right">{r.u}</td>
-                      <td className="py-1.5 text-right">{r.s}</td>
-                      <td className={`py-1.5 text-right ${nx?.spike ? "font-bold text-amber-600" : "text-stone-500"}`}>
-                        {nx ? `${nx.u}명${lift !== null ? ` (${lift >= 0 ? "▲" : "▼"}${Math.abs(lift)}%)` : ""}` : "–"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
       <p className="text-xs text-stone-500">
-        개인정보 없이 숫자만 모아요. 관리자로 로그인했던 브라우저와 자동 프로그램 방문은 빼고 세요.
+        개인정보 없이 숫자만 모아요. 어디서 들어왔는지는 나누지 않고 모두 합쳐서 세요. 관리자로 로그인했던 브라우저와 자동 프로그램 방문은 빼요.
       </p>
     </div>
   );
