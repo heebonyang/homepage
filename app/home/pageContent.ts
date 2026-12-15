@@ -47,7 +47,7 @@ export const DEFAULT_PAGE: PageContent = {
     title: "양희본 0집",
     description: "첫 번째보다 앞에 있는 음반. 손으로 만지고, 처음부터 끝까지 들을 수 있는 실물 음반으로 만나보세요.",
     tracklist: "[수록곡 목록]",
-    hiddenTrack: "어디에서도 들을 수 없는 히든 트랙 1곡 수록",
+    hiddenTrack: "미발매곡 1곡 수록",
     signNote: "모든 CD에 직접 사인해서 보내드려요.",
     signDetail: "사인을 위해 비닐을 뜯어서 보내드려요.",
     price: "20,000원 · 택배비 포함",

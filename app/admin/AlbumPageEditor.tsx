@@ -34,7 +34,7 @@ const GROUPS: { title: string; note?: string; fields: FieldDef[] }[] = [
       { path: "hero.lead", label: "소개 문장", type: "area" },
       { path: "album.description", label: "음반 설명", type: "area", hint: "비우면 숨김" },
       { path: "album.tracklist", label: "수록곡", type: "area", hint: "한 줄에 한 곡" },
-      { path: "album.hiddenTrack", label: "히든 트랙 문구", hint: "비우면 숨김" },
+      { path: "album.hiddenTrack", label: "수록곡 아래 한 줄", hint: "예: 미발매곡 1곡 수록 · 비우면 숨김" },
       { path: "album.signNote", label: "사인 안내", hint: "구매 버튼 위에 강조, 비우면 숨김" },
       { path: "album.signDetail", label: "사인 작은 안내", hint: "예: 비닐을 뜯어서 보내드려요" },
       { path: "album.price", label: "가격 표시", hint: "예: 20,000원 · 택배비 포함" },
