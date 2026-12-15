@@ -104,7 +104,8 @@ export default function LiveLettersManager({ fb }: { fb: FirebaseServices }) {
     );
   if (!letters) return <p className="mt-8 text-stone-400">불러오는 중…</p>;
 
-  const stories = letters.filter((l) => l.kind === "story");
+  // 사연 탭: 사연(글)이 적힌 편지 모두 (신청곡과 함께 보낸 사연도)
+  const stories = letters.filter((l) => l.message.trim());
   const shownStories = unreadOnly ? stories.filter((l) => !l.read) : stories;
   const counts: Record<Tab, number> = { story: stories.filter((l) => !l.read).length, song: groups.length, rep: rep.length };
 
@@ -168,6 +169,7 @@ export default function LiveLettersManager({ fb }: { fb: FirebaseServices }) {
                   <span className="font-semibold text-stone-900">From. {l.name}</span>
                   <span className="text-stone-400 tabular-nums">{when(l.createdAt)}</span>
                 </div>
+                {l.kind === "song" && l.song && <p className="mt-2 text-sm font-semibold text-amber-800">♪ 신청곡: {l.song}</p>}
                 <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-stone-800">{l.message}</p>
                 <div className="mt-4 flex items-center gap-4 text-sm">
                   <button type="button" onClick={() => toggleRead(l)} className={`px-4 py-1.5 rounded-full ${l.read ? "border border-stone-300 text-stone-600" : "bg-[#15489E] text-white"}`}>
