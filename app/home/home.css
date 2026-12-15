@@ -277,3 +277,7 @@
 .hb .concert-close{opacity:.75;border-style:dashed}
 .hb .concert-close:hover{opacity:1}
 .hb .letter-hint{margin:2px 0 0;font-size:13px;color:#9AA0B2}
+/* 편지 쓸 때 깜빡이는 커서가 잘 보이게: 커서 색을 진하게, 쓰는 칸은 살짝 밝게, 쓰는 동안은 편지지 기울기를 풀어 줌 */
+.hb .letter-line,.hb .letter-body,.hb .letter-from input{caret-color:#15489E}
+.hb .letter:focus-within{transform:none}
+.hb .letter-line:focus,.hb .letter-body:focus,.hb .letter-from input:focus{background:rgba(21,72,158,.06);border-radius:4px}
