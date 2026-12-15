@@ -1,27 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
 
-// Day 100 앱(nonalcohol-f1fe7.web.app, Firebase 프로젝트 nonalcohol-f1fe7)의 기록을 읽기만 함
-//   challenge/main : { records: [{date, sober: "O" | "X"}] }
-// 홈페이지가 쓰는 건 하나: 오늘 쉼표(sober "X")를 찍었는지 → LIVE 카운트다운이 오늘 방송을 건너뜀
+// Day 100 앱(Firebase 프로젝트 nonalcohol-f1fe7)이 홈페이지용으로 따로 남기는 공개 요약만 읽음
+//   public/day100 : { restDates: ["YYYY-MM-DD", ...] }  — 쉼표 찍은 날짜만 (이유·금주 기록은 없음)
+// 오늘이 쉼표 날이면 LIVE 카운트다운이 오늘 방송을 건너뜀
 const DOC_URL =
-  "https://firestore.googleapis.com/v1/projects/nonalcohol-f1fe7/databases/(default)/documents/challenge/main?key=AIzaSyCE7iN5FD2d8HegeNx0BQt6Af935k4_yjI";
+  "https://firestore.googleapis.com/v1/projects/nonalcohol-f1fe7/databases/(default)/documents/public/day100?key=AIzaSyCE7iN5FD2d8HegeNx0BQt6Af935k4_yjI";
 // 관리자 방문 통계의 Day 번호용
 export const DAY100_START = "2026-12-14";
 export const DAY100_DAYS = 100;
 
 export type Day100 = { restToday: boolean };
 
-type FsValue = { stringValue?: string; mapValue?: { fields?: Record<string, FsValue> }; arrayValue?: { values?: FsValue[] } };
-const str = (v?: FsValue) => v?.stringValue ?? "";
+type FsValue = { stringValue?: string; arrayValue?: { values?: FsValue[] } };
 const kstYmd = (ms: number) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
 
 function parse(json: { fields?: Record<string, FsValue> }, now: number): Day100 {
   const today = kstYmd(now);
-  const restToday = (json.fields?.records?.arrayValue?.values ?? []).some((r) => {
-    const x = r.mapValue?.fields ?? {};
-    return str(x.date) === today && str(x.sober) === "X";
-  });
+  const restToday = (json.fields?.restDates?.arrayValue?.values ?? []).some((v) => v.stringValue === today);
   return { restToday };
 }
 
