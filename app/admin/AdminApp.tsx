@@ -425,13 +425,7 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
     });
   }, []);
 
-  const moveTab = (i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= order.length) return;
-    const next = [...order];
-    [next[i], next[j]] = [next[j], next[i]];
-    setOrder(next);
-  };
+  const [dragging, setDragging] = useState<Section | null>(null);
   const saveOrder = async () => {
     setEditingOrder(false);
     try {
@@ -461,20 +455,45 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
     <div>
       <div className="flex flex-wrap items-start gap-2">
         {editingOrder ? (
-          <ol className="flex flex-wrap gap-1.5 text-sm">
-            {order.map((s, i) => (
-              <li key={s} className="flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 pl-1 pr-3 py-1">
-                <button type="button" onClick={() => moveTab(i, -1)} disabled={i === 0} aria-label={`${SECTION_LABELS[s]} 앞으로`} className="grid h-7 w-7 place-items-center rounded-full text-violet-700 hover:bg-violet-100 disabled:opacity-25">
-                  ◀
-                </button>
-                <button type="button" onClick={() => moveTab(i, 1)} disabled={i === order.length - 1} aria-label={`${SECTION_LABELS[s]} 뒤로`} className="grid h-7 w-7 place-items-center rounded-full text-violet-700 hover:bg-violet-100 disabled:opacity-25">
-                  ▶
-                </button>
-                <span className="tabular-nums text-violet-400">{i + 1}</span>
-                <span className="text-stone-800">{SECTION_LABELS[s]}</span>
-              </li>
-            ))}
-          </ol>
+          <div>
+            {/* 끌어서 놓기 (마우스·손가락 모두): 칩을 눌러 원하는 자리로 끌면 바로 바뀜 */}
+            <ol className="flex flex-wrap gap-1.5 text-sm touch-none select-none">
+              {order.map((s, i) => (
+                <li
+                  key={s}
+                  data-tab-idx={i}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setDragging(s);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!dragging) return;
+                    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-tab-idx]") as HTMLElement | null;
+                    if (!el) return;
+                    const to = Number(el.dataset.tabIdx);
+                    const from = order.indexOf(dragging);
+                    if (to === from || Number.isNaN(to)) return;
+                    const next = [...order];
+                    next.splice(from, 1);
+                    next.splice(to, 0, dragging);
+                    setOrder(next);
+                  }}
+                  onPointerUp={() => setDragging(null)}
+                  onPointerCancel={() => setDragging(null)}
+                  className={`flex cursor-grab items-center gap-1.5 rounded-full border px-3 py-1.5 transition-shadow active:cursor-grabbing ${
+                    dragging === s ? "border-violet-600 bg-violet-600 text-white shadow-lg" : "border-violet-300 bg-violet-50 text-stone-800"
+                  }`}
+                >
+                  <span aria-hidden className={dragging === s ? "text-white/70" : "text-violet-400"}>
+                    ⠿
+                  </span>
+                  <span className={`tabular-nums ${dragging === s ? "text-white/80" : "text-violet-400"}`}>{i + 1}</span>
+                  <span>{SECTION_LABELS[s]}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-1.5 text-xs text-stone-500">탭을 끌어서 원하는 자리에 놓으세요. 맨 앞 탭이 처음 열려요.</p>
+          </div>
         ) : (
           <div role="tablist" className="flex flex-wrap gap-1 p-1 w-fit rounded-full border border-stone-200 bg-white text-sm">
             {order.map((s) => (
