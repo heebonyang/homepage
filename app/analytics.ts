@@ -86,7 +86,8 @@ function fromReferrer(ref: string): Channel | null {
   } catch {
     return null;
   }
-  if (!host || host === location.hostname) return null; // 사이트 안에서 이동 → 채널 아님
+  // 사이트 안에서 이동, 예전 주소(heebonyang.web.app 등)에서 넘어온 것 → 채널 아님 (기억해 둔 채널·직접으로 셈)
+  if (!host || host === location.hostname || /^(heebonyang\.(com|web\.app|firebaseapp\.com)|heebonmd\.web\.app)$/.test(host)) return null;
   if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host)) return "ytother"; // 라이브인지 쇼츠인지 알 수 없음
   if (/(^|\.)instagram\.com$/.test(host)) return "instagram";
   if (/(^|\.)tiktok\.com$/.test(host)) return "tiktok";

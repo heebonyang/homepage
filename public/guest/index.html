@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 예전 주소로 들어오면 같은 경로로 heebonyang.com 에 넘김 */(function(){var h=location.hostname;if(h==='heebonyang.web.app'||h==='heebonyang.firebaseapp.com'){location.replace('https://heebonyang.com'+location.pathname+location.search+location.hash)}})();</script>
 <title>방명록 · 양희본</title>
+<link rel="canonical" href="https://heebonyang.com/guest/">
+<meta property="og:title" content="방명록 · 양희본">
+<meta property="og:url" content="https://heebonyang.com/guest/">
+<meta property="og:image" content="https://heebonyang.com/images/album0.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -144,7 +149,7 @@ if(typeof firebaseConfig.emulatorHost==='string'){const [h,p]=firebaseConfig.emu
     let a=null;
     if(src){const ch=fromUtm(src);a={ch,camp:ch==='live'?camp:'',t:Date.now()}}
     else{let host='';try{host=new URL(document.referrer).hostname.replace(/^www\./,'')}catch{}
-      if(host&&host!==location.hostname){const ch=/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host)?'ytother':/(^|\.)instagram\.com$/.test(host)?'instagram':/(^|\.)tiktok\.com$/.test(host)?'tiktok':/(^|\.)(google\.[a-z.]+|search\.naver\.com|daum\.net|bing\.com)$/.test(host)||host==='m.search.naver.com'?'search':'other';a={ch,camp:'',t:Date.now()}}}
+      if(host&&host!==location.hostname&&!/^(heebonyang\.(com|web\.app|firebaseapp\.com)|heebonmd\.web\.app)$/.test(host)){const ch=/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host)?'ytother':/(^|\.)instagram\.com$/.test(host)?'instagram':/(^|\.)tiktok\.com$/.test(host)?'tiktok':/(^|\.)(google\.[a-z.]+|search\.naver\.com|daum\.net|bing\.com)$/.test(host)||host==='m.search.naver.com'?'search':'other';a={ch,camp:'',t:Date.now()}}}
     if(a)ls.setItem('hb_src',JSON.stringify(a));
     else{try{const s=JSON.parse(ls.getItem('hb_src')||'null');const legacy={youtube:'live',chzzk:'live'};const ok=['live','ytshorts','instagram','tiktok','offline','ytother','search','direct','other'];if(s&&s.ch&&Date.now()-s.t<30*86400e3){const ch=legacy[s.ch]||s.ch;if(ok.includes(ch))a={ch,camp:ch==='live'&&/^day-(100|[1-9][0-9]?)$/.test(s.camp)?s.camp:'',t:s.t}}}catch{}}
     if(!a)a={ch:'direct',camp:'',t:Date.now()};
