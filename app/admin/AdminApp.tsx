@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore/lite";
 import { getFirebase, type FirebaseServices } from "../firebase";
@@ -402,8 +402,45 @@ function ConfirmButton({ label, onConfirm }: { label: string; onConfirm: () => P
   );
 }
 
+const ALL_SECTIONS = Object.keys(SECTION_LABELS) as Section[];
+// 저장된 순서를 지금 탭 목록에 맞춤 (없어진 탭은 빼고, 새로 생긴 탭은 뒤에)
+const normalizeOrder = (saved?: string[]): Section[] => {
+  const known = (saved ?? []).filter((s): s is Section => (ALL_SECTIONS as string[]).includes(s));
+  return [...new Set([...known, ...ALL_SECTIONS])];
+};
+
 function Dashboard({ fb }: { fb: FirebaseServices }) {
-  const [section, setSection] = useState<Section>("orders");
+  // 처음 열리는 탭 = 순서의 맨 앞 (기본: 유입 분석)
+  const [section, setSection] = useState<Section>("stats");
+  const [order, setOrder] = useState<Section[]>(ALL_SECTIONS);
+  const [editingOrder, setEditingOrder] = useState(false);
+  // 설정을 불러오기 전에 탭을 눌렀으면 그 탭을 그대로 둠
+  const touched = useRef(false);
+
+  useEffect(() => {
+    loadSettings({ fresh: true }).then((s) => {
+      const o = normalizeOrder(s.adminTabOrder);
+      setOrder(o);
+      if (!touched.current) setSection(o[0]);
+    });
+  }, []);
+
+  const moveTab = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= order.length) return;
+    const next = [...order];
+    [next[i], next[j]] = [next[j], next[i]];
+    setOrder(next);
+  };
+  const saveOrder = async () => {
+    setEditingOrder(false);
+    try {
+      await setDoc(doc(fb.db, ...SETTINGS_DOC), { adminTabOrder: order }, { merge: true });
+      setNotice("탭 순서를 저장했어요. 다음에 관리자에 들어오면 맨 앞 탭이 먼저 열려요.");
+    } catch (e) {
+      setNotice(errorMessage(e));
+    }
+  };
   const [notice, setNotice] = useState("");
   const [loadError, setLoadError] = useState(false);
 
@@ -422,21 +459,62 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
 
   return (
     <div>
-      <div role="tablist" className="flex flex-wrap gap-1 p-1 w-fit rounded-full border border-stone-200 bg-white text-sm">
-        {(Object.keys(SECTION_LABELS) as Section[]).map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={section === s}
-            onClick={() => {
-              setSection(s);
-              setNotice("");
-            }}
-            className={`px-4 py-1.5 rounded-full ${section === s ? "bg-stone-900 text-white" : "text-stone-500 hover:text-stone-900"}`}
-          >
-            {SECTION_LABELS[s]}
+      <div className="flex flex-wrap items-start gap-2">
+        {editingOrder ? (
+          <ol className="flex flex-wrap gap-1.5 text-sm">
+            {order.map((s, i) => (
+              <li key={s} className="flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 pl-1 pr-3 py-1">
+                <button type="button" onClick={() => moveTab(i, -1)} disabled={i === 0} aria-label={`${SECTION_LABELS[s]} 앞으로`} className="grid h-7 w-7 place-items-center rounded-full text-violet-700 hover:bg-violet-100 disabled:opacity-25">
+                  ◀
+                </button>
+                <button type="button" onClick={() => moveTab(i, 1)} disabled={i === order.length - 1} aria-label={`${SECTION_LABELS[s]} 뒤로`} className="grid h-7 w-7 place-items-center rounded-full text-violet-700 hover:bg-violet-100 disabled:opacity-25">
+                  ▶
+                </button>
+                <span className="tabular-nums text-violet-400">{i + 1}</span>
+                <span className="text-stone-800">{SECTION_LABELS[s]}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <div role="tablist" className="flex flex-wrap gap-1 p-1 w-fit rounded-full border border-stone-200 bg-white text-sm">
+            {order.map((s) => (
+              <button
+                key={s}
+                role="tab"
+                aria-selected={section === s}
+                onClick={() => {
+                  setSection(s);
+                  touched.current = true;
+                  setNotice("");
+                }}
+                className={`px-4 py-1.5 rounded-full ${section === s ? "bg-stone-900 text-white" : "text-stone-500 hover:text-stone-900"}`}
+              >
+                {SECTION_LABELS[s]}
+              </button>
+            ))}
+          </div>
+        )}
+        {editingOrder ? (
+          <span className="flex gap-2 text-sm">
+            <button type="button" onClick={saveOrder} className="rounded-full bg-violet-600 px-4 py-1.5 font-semibold text-white hover:bg-violet-700">
+              완료
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingOrder(false);
+                loadSettings({ fresh: true }).then((s) => setOrder(normalizeOrder(s.adminTabOrder)));
+              }}
+              className="rounded-full px-3 py-1.5 text-stone-500 hover:text-stone-900"
+            >
+              취소
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setEditingOrder(true)} className="self-center text-xs text-stone-400 hover:text-violet-700">
+            탭 순서 바꾸기
           </button>
-        ))}
+        )}
       </div>
 
       {notice && <p className="mt-6 rounded-lg bg-stone-100 px-4 py-3 text-sm text-stone-700">{notice}</p>}
