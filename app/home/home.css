@@ -219,8 +219,8 @@
 .hb .letter-open:hover,.hb .letter-open:active{background:#FEF7ED;color:#0A0E26}
 .hb .letter{position:relative;width:min(100%,520px);margin-top:26px;padding:28px 26px 22px;border-radius:6px;color:#1A2033;text-align:left;
   background:#FEF7ED repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(21,72,158,.12) 31px,rgba(21,72,158,.12) 32px);
-  box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(254,247,237,.1);transform:rotate(-.6deg);animation:hbletter .45s cubic-bezier(.2,.8,.2,1)}
-@keyframes hbletter{from{opacity:0;transform:translateY(14px) rotate(-.6deg)}}
+  box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(254,247,237,.1);animation:hbletter .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes hbletter{from{opacity:0;transform:translateY(14px)}}
 .hb .letter-stamp{position:absolute;top:16px;right:18px;width:52px;height:60px;display:grid;place-items:center;background:#15489E;border-radius:3px;outline:2px dashed #FEF7ED;outline-offset:-5px;transform:rotate(4deg)}
 .hb .letter-to{margin:0 0 14px;font-size:22px;font-weight:700;color:#15489E}
 .hb .letter-kind{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:rgba(21,72,158,.08);margin-bottom:14px}
@@ -277,7 +277,6 @@
 .hb .concert-close{opacity:.75;border-style:dashed}
 .hb .concert-close:hover{opacity:1}
 .hb .letter-hint{margin:2px 0 0;font-size:13px;color:#9AA0B2}
-/* 편지 쓸 때 깜빡이는 커서가 잘 보이게: 커서 색을 진하게, 쓰는 칸은 살짝 밝게, 쓰는 동안은 편지지 기울기를 풀어 줌 */
+/* 편지 쓸 때 깜빡이는 커서가 잘 보이게: 커서 색을 진하게, 쓰는 칸은 살짝 밝게, 편지지는 처음부터 똑바로 */
 .hb .letter-line,.hb .letter-body,.hb .letter-from input{caret-color:#15489E}
-.hb .letter:focus-within{transform:none}
 .hb .letter-line:focus,.hb .letter-body:focus,.hb .letter-from input:focus{background:rgba(21,72,158,.06);border-radius:4px}
