@@ -23,7 +23,7 @@ export default function HomePage() {
   const loaded = usePage();
   const page = loaded ?? DEFAULT_PAGE;
   const stock = useAlbumStock();
-  const day100 = useDay100();   // Day 100 앱 기록 (쉬는 날 · 다시보기만 씀. Day 번호는 홈페이지에 보이지 않고 관리자에서만)
+  const day100 = useDay100();   // Day 100 앱에서 오늘 쉼표를 찍었는지만 봄 (쉬는 날이면 LIVE 카운트다운이 내일로)
   const artistLinks = (useSiteSettings()?.musicLinks ?? []).filter((l) => l.url);
   const soldOut = stock !== null && stock.stock <= 0;
   const [ordering, setOrdering] = useState(false);

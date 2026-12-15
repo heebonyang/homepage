@@ -143,7 +143,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
     <div className="mt-8 grid min-w-0 gap-6 [&>*]:min-w-0">
       <div className="flex items-center justify-between">
         <p className="text-sm text-stone-500">
-          Day 1 = {md(DAY100_START)} · 오늘 {dayNo(today) >= 1 && dayNo(today) <= DAY100_DAYS ? `Day ${dayNo(today)}` : md(today)}
+          오늘 {dayNo(today) >= 1 && dayNo(today) <= DAY100_DAYS ? `Day ${dayNo(today)}` : md(today)}
         </p>
         <button type="button" onClick={reload} className="text-sm text-violet-700 hover:underline">
           새로고침

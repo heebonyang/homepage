@@ -2,35 +2,27 @@
 import { useEffect, useState } from "react";
 
 // Day 100 앱(nonalcohol-f1fe7.web.app, Firebase 프로젝트 nonalcohol-f1fe7)의 기록을 읽기만 함
-//   challenge/main : { records: [{date, sober: "O" | "X"}], lives: { "YYYY-MM-DD": { at } } }
-// 홈페이지에는 라이브 이야기만 보여 줌: DAY 번호 · 라이브 횟수 · 오늘 쉬는 날인지
-// (금주 기록 자체는 보여 주지 않음. 쉼표 찍은 날 = "오늘은 쉬어 가요")
+//   challenge/main : { records: [{date, sober: "O" | "X"}] }
+// 홈페이지가 쓰는 건 하나: 오늘 쉼표(sober "X")를 찍었는지 → LIVE 카운트다운이 오늘 방송을 건너뜀
 const DOC_URL =
   "https://firestore.googleapis.com/v1/projects/nonalcohol-f1fe7/databases/(default)/documents/challenge/main?key=AIzaSyCE7iN5FD2d8HegeNx0BQt6Af935k4_yjI";
+// 관리자 방문 통계의 Day 번호용
 export const DAY100_START = "2026-12-14";
 export const DAY100_DAYS = 100;
 
-export type Day100 = { day: number; liveCount: number; restToday: boolean };
+export type Day100 = { restToday: boolean };
 
 type FsValue = { stringValue?: string; mapValue?: { fields?: Record<string, FsValue> }; arrayValue?: { values?: FsValue[] } };
 const str = (v?: FsValue) => v?.stringValue ?? "";
-const fields = (v?: FsValue) => v?.mapValue?.fields ?? {};
-
-const DAY_MS = 86400000;
 const kstYmd = (ms: number) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
-const dayOf = (ymd: string) => Math.round((Date.parse(ymd) - Date.parse(DAY100_START)) / DAY_MS) + 1;
-const endYmd = new Date(Date.parse(DAY100_START) + (DAY100_DAYS - 1) * DAY_MS).toISOString().slice(0, 10);
 
 function parse(json: { fields?: Record<string, FsValue> }, now: number): Day100 {
-  const f = json.fields ?? {};
   const today = kstYmd(now);
-  const restToday = (f.records?.arrayValue?.values ?? []).some((r) => {
-    const x = fields(r);
+  const restToday = (json.fields?.records?.arrayValue?.values ?? []).some((r) => {
+    const x = r.mapValue?.fields ?? {};
     return str(x.date) === today && str(x.sober) === "X";
   });
-  const lives = fields(f.lives);
-  const dates = Object.keys(lives).filter((d) => d >= DAY100_START && d <= endYmd).sort();
-  return { day: dayOf(today), liveCount: dates.length, restToday };
+  return { restToday };
 }
 
 // 처음 한 번 + 1분마다 + 화면으로 돌아올 때 새로 읽음. 못 읽으면 null (홈페이지는 원래대로 보임)
