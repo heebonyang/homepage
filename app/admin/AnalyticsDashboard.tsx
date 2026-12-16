@@ -151,6 +151,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
         <Card label="CD 주문" value={orderN.toLocaleString()} sub={orderQty ? `${orderQty.toLocaleString()}장 · Day 1부터` : "Day 1부터"} />
         <Card label="주문 전환율" value={pct(orderN, visitors)} sub="주문 ÷ 방문자" />
       </div>
+      <p className="-mt-4 text-right text-xs text-stone-400">누적 방문자 {visitors.toLocaleString()}명 · Day 1부터</p>
 
       {/* Day 1 … 100 */}
       <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
