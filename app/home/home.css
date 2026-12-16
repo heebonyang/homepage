@@ -231,6 +231,9 @@
 .hb .release-tracks,.hb .release-credits{margin:12px 0 0;line-height:1.8}
 .hb .release-credits{font-size:14px;color:var(--muted)}
 .hb .disco-all{margin-top:72px;display:flex;flex-direction:column;gap:20px}
+.hb .disco-group{display:flex;flex-direction:column;gap:14px}
+.hb .disco-group+.disco-group{margin-top:20px}
+.hb .disco-h{margin:0;font-size:15px;font-weight:700;color:var(--text);padding-bottom:10px;border-bottom:1px solid rgba(21,72,158,.15)}
 .hb .disco-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:28px 20px}
 .hb .disco-item{display:flex;flex-direction:column;gap:6px;width:100%;padding:0;border:0;background:none;text-align:left;font:inherit;color:var(--text);cursor:pointer}
 .hb .disco-thumb{display:block;aspect-ratio:1;width:100%;border-radius:4px;overflow:hidden;background:rgba(21,72,158,.08);transition:transform .25s,box-shadow .25s}

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getFirebase } from "../firebase";
 import { recordClick } from "../linkClicks";
-import { discLabels, dotDate, emptyDisc, loadDiscPreview, loadDiscs, TYPE_LABEL, type Disc } from "../discography";
+import { DISC_TYPES, discLabels, dotDate, emptyDisc, loadDiscPreview, loadDiscs, TYPE_LABEL, type Disc } from "../discography";
 import { loadRelease } from "../release";
 
 // 음원 칸 디스코그래피: 맨 위에 최신 발매(또는 고른 발매)를 크게, 아래에 전체 자켓 목록
@@ -45,30 +45,35 @@ export default function Discography() {
       {discs.length > 1 && (
         <div className="disco-all">
           <div className="kicker">DISCOGRAPHY</div>
-          <ul className="disco-grid">
-            {discs.map((d) => (
-              <li key={d.id}>
-                <button
-                  type="button"
-                  className={`disco-item${d.id === cur.id ? " on" : ""}`}
-                  aria-current={d.id === cur.id}
-                  onClick={() => {
-                    setSel(d.id);
-                    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                >
-                  <span className="disco-thumb">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {d.cover && <img src={d.cover} alt="" loading="lazy" />}
-                  </span>
-                  <span className="disco-name">{d.title}</span>
-                  <span className="disco-meta">
-                    {TYPE_LABEL[d.type]} · {d.date.slice(0, 4)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {DISC_TYPES.filter((t) => discs.some((d) => d.type === t)).map((t) => (
+            <section key={t} className="disco-group">
+              <h4 className="disco-h">{TYPE_LABEL[t]}</h4>
+              <ul className="disco-grid">
+                {discs
+                  .filter((d) => d.type === t)
+                  .map((d) => (
+                    <li key={d.id}>
+                      <button
+                        type="button"
+                        className={`disco-item${d.id === cur.id ? " on" : ""}`}
+                        aria-current={d.id === cur.id}
+                        onClick={() => {
+                          setSel(d.id);
+                          top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        <span className="disco-thumb">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {d.cover && <img src={d.cover} alt="" loading="lazy" />}
+                        </span>
+                        <span className="disco-name">{d.title}</span>
+                        <span className="disco-meta">{dotDate(d.date)}</span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
     </div>
