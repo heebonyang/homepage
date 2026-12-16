@@ -177,7 +177,6 @@ export default function HomePage() {
         <section className="listen" aria-label="음원 사이트">
           <div className="wrap">
             <div className="kicker">STREAMING</div>
-            <ReleaseCard />
             {/* 대부분은 자기 앱에서 검색해서 들으니, 검색어를 알려 주고 로고는 작게 한 줄로 */}
             <p className="listen-lead serif">
               어디서든 <b>&lsquo;양희본&rsquo;</b>을 검색하세요.
@@ -196,6 +195,7 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ul>
+            <ReleaseCard />
           </div>
         </section>
       )}
