@@ -8,8 +8,6 @@ import { DAY100_DAYS, DAY100_START } from "../home/day100";
 // 관리자 '유입 분석': 사이트 주소 하나(heebonyang.com) + 방문·주문 숫자 (stats, app/analytics.ts 참고)
 // 유입 경로는 구분하지 않음 (기록은 예전처럼 채널별로 쌓이지만 화면에서는 모두 합쳐서 보여 줌)
 type Counts = Record<string, number>;
-type Period = "today" | "week" | "all";
-const PERIOD_LABELS: Record<Period, string> = { today: "오늘", week: "최근 7일", all: "100일 전체" };
 
 const DAY_MS = 86400000;
 const addDays = (ymd: string, n: number) => new Date(Date.parse(ymd) + n * DAY_MS).toISOString().slice(0, 10);
@@ -19,7 +17,6 @@ const sumMetric = (c: Counts | undefined, m: string, ch?: Channel) =>
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
 const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
 
-const VIOLET = "#7C5CFF";
 
 function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -86,59 +83,55 @@ function SiteLink() {
 // ── 대시보드 ─────────────────────────────────────────────────────────
 export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
   const [days, setDays] = useState<Record<string, Counts> | null>(null);
-  const [period, setPeriod] = useState<Period>("all");
+  // Day 1 부터 들어온 실제 CD 주문 (취소 제외): 날짜별 { 주문 수, 장수 }
+  const [orders, setOrders] = useState<Record<string, { n: number; qty: number }>>({});
   const [error, setError] = useState("");
 
   const reload = useCallback(() => {
-    getDocs(collection(fb.db, "stats"))
-      .then((s) => setDays(Object.fromEntries(s.docs.map((d) => [d.id, normalizeCounts(d.data() as Counts)]))))
+    Promise.all([getDocs(collection(fb.db, "stats")), getDocs(collection(fb.db, "orders"))])
+      .then(([s, o]) => {
+        setDays(Object.fromEntries(s.docs.map((d) => [d.id, normalizeCounts(d.data() as Counts)])));
+        const byDay: Record<string, { n: number; qty: number }> = {};
+        for (const d of o.docs) {
+          const x = d.data() as { status?: string; qty?: number; createdAt?: { toMillis?: () => number } };
+          const ms = x.createdAt?.toMillis?.();
+          if (!ms || x.status === "canceled") continue;
+          const day = kstDay(ms);
+          if (day < DAY100_START) continue;
+          byDay[day] ??= { n: 0, qty: 0 };
+          byDay[day].n += 1;
+          byDay[day].qty += Number(x.qty) || 1;
+        }
+        setOrders(byDay);
+      })
       .catch(() => setError("불러오지 못했어요. 관리자 계정으로 로그인했는지 확인해 주세요."));
   }, [fb]);
   useEffect(reload, [reload]);
 
   const today = kstDay();
-  const end = addDays(DAY100_START, DAY100_DAYS - 1);
-
-  // 기간 안의 날짜들
-  const range = useMemo(() => {
-    if (period === "today") return [today];
-    if (period === "week") return Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-    const last = today < end ? today : end;
-    const out: string[] = [];
-    for (let d = DAY100_START; d <= last; d = addDays(d, 1)) out.push(d);
-    return out;
-  }, [period, today, end]);
-
-  const total = useMemo(() => {
-    const t: Counts = {};
-    for (const d of range) for (const [k, v] of Object.entries(days?.[d] ?? {})) t[k] = (t[k] ?? 0) + v;
-    return t;
-  }, [range, days]);
 
   // Day 1 … 100 그래프: 그날 방문자(u) 와 '튄 날'(직전 7일 평균의 1.5배 이상, 5명 이상)
   const trend = useMemo(() => {
     const rows = Array.from({ length: DAY100_DAYS }, (_, i) => {
       const d = addDays(DAY100_START, i);
-      return { d, n: i + 1, u: sumMetric(days?.[d], "u"), s: sumMetric(days?.[d], "s"), future: d > today };
+      return { d, n: i + 1, u: sumMetric(days?.[d], "u"), s: orders[d]?.n ?? 0, future: d > today };
     });
     return rows.map((r, i) => {
       const prev = rows.slice(Math.max(0, i - 7), i).filter((x) => !x.future);
       const avg = prev.length ? prev.reduce((a, x) => a + x.u, 0) / prev.length : 0;
       return { ...r, avg, spike: !r.future && r.u >= 5 && prev.length >= 3 && r.u >= avg * 1.5 };
     });
-  }, [days, today]);
+  }, [days, orders, today]);
   const maxU = Math.max(1, ...trend.map((r) => r.u));
 
   if (error) return <p className="mt-8 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
   if (!days) return <p className="mt-8 text-stone-400">불러오는 중…</p>;
 
-  const sumDays = (ds: string[]) => ds.reduce((a, d) => a + sumMetric(days[d], "u"), 0);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const allDays = trend.filter((r) => !r.future).map((r) => r.d);
-  const preStart = Object.keys(days).filter((d) => d < DAY100_START);
-
-  const vis = sumMetric(total, "u");
-  const sent = sumMetric(total, "s");
+  // 방문자 총합은 보지 않음: 오늘 방문자 · Day 1 부터 CD 주문 · 주문 ÷ 방문자
+  const live = trend.filter((r) => !r.future);
+  const visitors = live.reduce((a, r) => a + r.u, 0);
+  const orderN = Object.values(orders).reduce((a, o) => a + o.n, 0);
+  const orderQty = Object.values(orders).reduce((a, o) => a + o.qty, 0);
   return (
     <div className="mt-8 grid min-w-0 gap-6 [&>*]:min-w-0">
       <div className="flex items-center justify-between">
@@ -152,54 +145,12 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
 
       <SiteLink />
 
-      {/* 요약 */}
+      {/* 요약: 오늘 방문자 · CD 주문 · 전환율 */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card label="오늘 방문자" value={sumDays([today]).toLocaleString()} />
-        <Card label="최근 7일" value={sumDays(week).toLocaleString()} />
-        <Card
-          label="100일 전체"
-          value={sumDays(allDays).toLocaleString()}
-          sub={preStart.length ? `시작 전 ${sumDays(preStart).toLocaleString()}명 따로` : undefined}
-        />
+        <Card label="오늘 방문자" value={(days[today] ? sumMetric(days[today], "u") : 0).toLocaleString()} />
+        <Card label="CD 주문" value={orderN.toLocaleString()} sub={orderQty ? `${orderQty.toLocaleString()}장 · Day 1부터` : "Day 1부터"} />
+        <Card label="주문 전환율" value={pct(orderN, visitors)} sub="주문 ÷ 방문자" />
       </div>
-
-      {/* 기간 고르기 */}
-      <div role="tablist" className="flex w-fit gap-1 rounded-full border border-violet-200 bg-white p-1 text-sm">
-        {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
-          <button
-            key={p}
-            role="tab"
-            aria-selected={period === p}
-            onClick={() => setPeriod(p)}
-            className={`rounded-full px-4 py-1.5 ${period === p ? "bg-violet-600 text-white" : "text-stone-500 hover:text-stone-900"}`}
-          >
-            {PERIOD_LABELS[p]}
-          </button>
-        ))}
-      </div>
-
-      {/* 퍼널 */}
-      <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
-        <h3 className="font-bold text-violet-900">방문 → 주문</h3>
-        <div className="mt-4 grid gap-2">
-          {[
-            { label: "방문자", n: vis, w: 1 },
-            { label: "주문", n: sent, w: vis ? sent / vis : 0 },
-          ].map((r, i) => (
-            <div key={r.label} className="grid grid-cols-[7.5em_1fr_auto] items-center gap-3 text-sm">
-              <span className="text-stone-600">{r.label}</span>
-              <span className="h-6 rounded-md bg-violet-100">
-                <span className="block h-full rounded-md" style={{ width: `${Math.max(r.n ? 2 : 0, r.w * 100)}%`, background: VIOLET, opacity: 1 - i * 0.35 }} />
-              </span>
-              <span className="w-24 text-right tabular-nums">
-                <b>{r.n.toLocaleString()}</b>
-                {i > 0 && <span className="ml-1 text-xs text-stone-500">{pct(r.n, vis)}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-stone-500">전환율 = 주문 ÷ 방문자. 방문자는 한 사람을 하루에 한 번만 세요.</p>
-      </section>
 
       {/* Day 1 … 100 */}
       <section className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
@@ -240,9 +191,7 @@ export default function AnalyticsDashboard({ fb }: { fb: FirebaseServices }) {
         )}
       </section>
 
-      <p className="text-xs text-stone-500">
-        개인정보 없이 숫자만 모아요. 어디서 들어왔는지는 나누지 않고 모두 합쳐서 세요. 관리자로 로그인했던 브라우저와 자동 프로그램 방문은 빼요.
-      </p>
+      <p className="text-xs text-stone-500">개인정보 없이 숫자만 모아요. 본인(관리자) 방문은 빼고 세요.</p>
     </div>
   );
 }
