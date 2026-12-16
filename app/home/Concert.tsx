@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, doc, getDocs, serverTimestamp, writeBatch } from "firebase/firestore/lite";
 import { getFirebase } from "../firebase";
-import { Agree, BankCopy, orderNo } from "./OrderForm";
+import { Agree, BankCopy, orderNo, PayLinks } from "./OrderForm";
 import type { PageContent } from "./pageContent";
 
 // 공연: 장소·시간·티켓 카드 + 좌석 배치도 + 좌석 예매서 (계좌이체)
@@ -11,7 +11,7 @@ import type { PageContent } from "./pageContent";
 const MAX = 4;
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
-type Done = { no: string; seats: string; amount: string; depositor: string };
+type Done = { no: string; seats: string; amount: string; total: number; depositor: string };
 
 export default function Concert({ page, open, setOpen }: { page: PageContent; open: boolean; setOpen: (v: boolean) => void }) {
   const c = page.concert;
@@ -121,6 +121,7 @@ export default function Concert({ page, open, setOpen }: { page: PageContent; op
         no,
         seats: seats.join(", "),
         amount: price ? `${won(seats.length * price)} (${seats.length}석)` : `${seats.length}석 · 금액은 따로 안내드려요`,
+        total: price ? seats.length * price : 0,
         depositor,
       });
       document.getElementById("ticket")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -286,6 +287,7 @@ export default function Concert({ page, open, setOpen }: { page: PageContent; op
                     <BankCopy bank={page.order.bank} />
                   </dd>
                 </dl>
+                <PayLinks bank={page.order.bank} amount={done.total} kakaopayUrl={page.order.kakaopayUrl} />
                 <p className="note">이 화면을 캡처해 두시면 편해요. 공연 당일 이름과 연락처로 확인해요.</p>
                 <div className="actions">
                   <button type="button" className="btn ghost-close" onClick={close}>

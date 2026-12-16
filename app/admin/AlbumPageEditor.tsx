@@ -35,6 +35,7 @@ const GROUPS: { title: string; note?: string; fields: FieldDef[] }[] = [
       { path: "album.description", label: "음반 설명", type: "area", hint: "비우면 숨김" },
       { path: "album.tracklist", label: "수록곡", type: "area", hint: "한 줄에 한 곡" },
       { path: "album.hiddenTrack", label: "수록곡 아래 한 줄", hint: "예: 미발매곡 1곡 수록 · 비우면 숨김" },
+      { path: "album.cdOnly", label: "CD에서만 듣는 곡 안내", type: "area", hint: "수록곡 아래 강조 · 비우면 숨김" },
       { path: "album.signNote", label: "사인 안내", hint: "구매 버튼 위에 강조, 비우면 숨김" },
       { path: "album.signDetail", label: "사인 작은 안내", hint: "예: 비닐을 뜯어서 보내드려요" },
       { path: "album.price", label: "가격 표시", hint: "예: 20,000원 · 택배비 포함" },
@@ -48,6 +49,7 @@ const GROUPS: { title: string; note?: string; fields: FieldDef[] }[] = [
       { path: "order.priceNote", label: "입금 금액 옆 안내", hint: "예: 택배비 포함" },
       { path: "order.maxQty", label: "한 번에 주문할 수 있는 최대 수량", type: "number" },
       { path: "order.bank", label: "입금 계좌", hint: "은행 계좌번호 예금주" },
+      { path: "order.kakaopayUrl", label: "카카오페이 송금 링크", hint: "카카오페이 앱 > 송금 > 송금코드(qr.kakaopay.com/…) · 비우면 숨김. 토스 송금 버튼은 위 계좌로 자동으로 만들어져요" },
     ],
   },
   {

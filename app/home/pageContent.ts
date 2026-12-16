@@ -14,13 +14,14 @@ export type PageContent = {
     description: string;
     tracklist: string;
     hiddenTrack: string;
+    cdOnly: string;
     signNote: string;
     signDetail: string;
     price: string;
     buyButton: string;
     coverImage: string;
   };
-  order: { unitPrice: number; priceNote: string; maxQty: number; bank: string };
+  order: { unitPrice: number; priceNote: string; maxQty: number; bank: string; kakaopayUrl: string };
   concert: {
     headline: string;
     description: string;
@@ -48,13 +49,14 @@ export const DEFAULT_PAGE: PageContent = {
     description: "첫 번째보다 앞에 있는 음반. 손으로 만지고, 처음부터 끝까지 들을 수 있는 실물 음반으로 만나보세요.",
     tracklist: "[수록곡 목록]",
     hiddenTrack: "미발매곡 1곡 수록",
+    cdOnly: "13번 트랙은 음원으로 내지 않아요. 이 CD에서만 들을 수 있어요.",
     signNote: "모든 CD에 직접 사인해서 보내드려요.",
     signDetail: "사인을 위해 비닐을 뜯어서 보내드려요.",
     price: "20,000원 · 택배비 포함",
     buyButton: "음반 구매하기",
     coverImage: "/images/album0.jpg",
   },
-  order: { unitPrice: 20000, priceNote: "택배비 포함", maxQty: 10, bank: "신한은행 957-06-111158 양희본" },
+  order: { unitPrice: 20000, priceNote: "택배비 포함", maxQty: 10, bank: "신한은행 957-06-111158 양희본", kakaopayUrl: "" },
   concert: {
     headline: "2027. 03. 27 토요일\n부산에서.",
     description: "0집의 노래들을 무대에서 직접 부릅니다.",

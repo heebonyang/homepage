@@ -41,7 +41,34 @@ export function BankCopy({ bank }: { bank: string }) {
   );
 }
 
-type Done = { no: string; amount: string; depositor: string; sign: string };
+// 입금 버튼: 토스 앱 송금 화면을 계좌·금액이 채워진 채로 열기(휴대폰에서만) + 카카오페이 송금코드 링크(관리자에서 넣으면)
+export function PayLinks({ bank, amount, kakaopayUrl }: { bank: string; amount: number; kakaopayUrl?: string }) {
+  const [mobile] = useState(() => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const acct = bank.match(/[0-9][0-9-]{5,}[0-9]/)?.[0]?.replace(/-/g, "");
+  const bankName = bank.trim().split(/\s+/)[0];
+  const toss =
+    mobile && acct && bankName && amount > 0
+      ? `supertoss://send?amount=${amount}&bank=${encodeURIComponent(bankName)}&accountNo=${acct}&origin=qr`
+      : "";
+  const kakao = /^https:\/\/qr\.kakaopay\.com\//.test(kakaopayUrl ?? "") ? kakaopayUrl : "";
+  if (!toss && !kakao) return null;
+  return (
+    <div className="paylinks">
+      {toss && (
+        <a className="btn" href={toss}>
+          토스로 바로 송금
+        </a>
+      )}
+      {kakao && (
+        <a className="btn line" href={kakao} target="_blank" rel="noopener noreferrer">
+          카카오페이로 송금
+        </a>
+      )}
+    </div>
+  );
+}
+
+type Done = { no: string; amount: string; total: number; depositor: string; sign: string };
 
 export default function OrderForm({ page, stock, onClose }: { page: PageContent; stock: number | null; onClose: () => void }) {
   const unit = Number(page.order.unitPrice) || 20000;
@@ -90,6 +117,7 @@ export default function OrderForm({ page, stock, onClose }: { page: PageContent;
       setDone({
         no,
         amount: `${won(qty * unit)} (${qty}장)`,
+        total: qty * unit,
         depositor,
         sign: `직접 사인해서 보내 드려요${signName ? ` (${signName} 님께)` : ""}`,
       });
@@ -142,6 +170,7 @@ export default function OrderForm({ page, stock, onClose }: { page: PageContent;
               <BankCopy bank={page.order.bank} />
             </dd>
           </dl>
+          <PayLinks bank={page.order.bank} amount={done.total} kakaopayUrl={page.order.kakaopayUrl} />
           <p className="note">이 화면을 캡처해 두시면 편해요. 문의할 때 주문번호를 알려 주세요.</p>
           <div className="actions">
             <button type="button" className="btn ghost-close" onClick={onClose}>
