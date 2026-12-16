@@ -209,6 +209,11 @@
 
 .hb .listen-lead{margin:0;font-size:clamp(20px,2.6vw,26px);font-weight:700;color:var(--text);line-height:1.4}
 .hb .listen-lead b{color:#15489E}
+.hb .release{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#15489E;color:#fff;text-decoration:none;border-radius:14px;padding:18px 22px;box-shadow:0 8px 24px rgba(21,72,158,.22);transition:transform .15s}
+.hb .release:hover{transform:translateY(-2px)}
+.hb .release-k{font-size:12px;font-weight:800;letter-spacing:.12em;background:#fff;color:#15489E;border-radius:999px;padding:3px 10px}
+.hb .release-t{font-size:clamp(20px,3vw,26px);font-weight:700;flex:1;min-width:0}
+.hb .release-go{font-weight:700;font-size:15px;white-space:nowrap}
 .hb .signnote{display:flex;gap:14px;align-items:flex-start;margin-top:8px;padding:16px 18px;border-radius:14px;background:#FFFBF5;border:1px solid rgba(21,72,158,.22);color:#15489E}
 .hb .signnote svg{flex:none;margin-top:2px}
 .hb .signnote span{display:flex;flex-direction:column;gap:4px}

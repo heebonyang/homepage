@@ -76,6 +76,15 @@ const GROUPS: { title: string; note?: string; fields: FieldDef[] }[] = [
     ],
   },
   {
+    title: "신곡 (음원 칸 맨 위)",
+    note: "링크를 비우면 숨겨요",
+    fields: [
+      { path: "release.label", label: "작은 표시", hint: "예: NEW · 신곡" },
+      { path: "release.title", label: "신곡 제목", hint: "버튼에 크게 보여요" },
+      { path: "release.url", label: "듣기 링크", type: "url", hint: "링크샐러드 등 https://…" },
+    ],
+  },
+  {
     title: "이메일 · 색",
     note: "이메일은 맨 아래에 작게 보여요 (비우면 숨김). 맨 위 유튜브·인스타그램은 메인 홈페이지와 같은 주소예요",
     fields: [

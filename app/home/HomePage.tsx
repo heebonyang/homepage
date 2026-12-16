@@ -176,6 +176,13 @@ export default function HomePage() {
         <section className="listen" aria-label="음원 사이트">
           <div className="wrap">
             <div className="kicker">STREAMING</div>
+            {/^https:\/\//.test(page.release.url) && (
+              <a className="release" href={page.release.url} target="_blank" rel="noopener" onClick={() => recordClick("신곡")}>
+                {page.release.label && <span className="release-k">{page.release.label}</span>}
+                <span className="release-t serif">{page.release.title || "신곡 듣기"}</span>
+                <span className="release-go">듣기 →</span>
+              </a>
+            )}
             {/* 대부분은 자기 앱에서 검색해서 들으니, 검색어를 알려 주고 로고는 작게 한 줄로 */}
             <p className="listen-lead serif">
               어디서든 <b>&lsquo;양희본&rsquo;</b>을 검색하세요.
