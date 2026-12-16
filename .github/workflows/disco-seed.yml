@@ -1,0 +1,26 @@
+# 디스코그래피 처음 채우기 (tools/disco/run.txt 를 바꿔 올리면 한 번 실행, 이미 있는 제목은 건너뜀)
+name: Seed discography
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/disco/run.txt]
+  workflow_dispatch:
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install firebase-admin
+        run: npm i --no-save --no-package-lock firebase-admin@13
+      - name: Seed
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node tools/disco/seed.mjs
