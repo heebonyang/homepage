@@ -74,7 +74,7 @@ export const DEFAULT_PAGE: PageContent = {
     ticketPrice: 0,
   },
   links: { email: "" },
-  release: { label: "NEW", title: "", url: "" },
+  release: { label: "NEW", title: "Day 3", url: "https://linksalad.net/VNrVeEeJzf" },
 };
 
 export const PAGE_DOC = ["settings", "albumPage"] as const;
