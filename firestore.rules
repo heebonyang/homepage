@@ -10,7 +10,17 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    // 곡 홍보 1분 미리듣기 MP3 조각 (관리자 '곡 홍보'에서 올림)
+    // 디스코그래피 (정규·EP·디지털 싱글)와 1분 미리듣기 MP3 조각. 누구나 읽고, 관리자만 고침
+    match /discography/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /discAudio/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // (예전) 곡 홍보 1분 미리듣기 MP3 조각 (관리자 '곡 홍보'에서 올림)
     match /releaseAudio/{id} {
       allow read: if true;
       allow write: if isAdmin();

@@ -5,7 +5,7 @@ import { trackVisit } from "../analytics";
 import { useAlbumStock } from "../LimitedStock";
 import { INSTAGRAM_URL, MUSIC_PROFILE, YOUTUBE_URL } from "../music";
 import { recordClick } from "../linkClicks";
-import ReleaseCard from "./ReleaseCard";
+import Discography from "./Discography";
 import { useSiteSettings } from "../siteSettings";
 import { BRIDGE_SVG } from "./bridge";
 import Concert from "./Concert";
@@ -195,7 +195,7 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ul>
-            <ReleaseCard />
+            <Discography />
           </div>
         </section>
       )}

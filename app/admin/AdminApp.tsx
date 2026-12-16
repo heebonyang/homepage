@@ -11,14 +11,14 @@ import OrdersManager from "./OrdersManager";
 import SandManager from "./SandManager";
 import AlbumPageEditor from "./AlbumPageEditor";
 import TicketsManager from "./TicketsManager";
-import ReleaseManager from "./ReleaseManager";
+import DiscographyManager from "./DiscographyManager";
 import { loadGuestbook } from "../Guestbook";
 import { clickKey, loadClicks, thisMonth } from "../linkClicks";
 import { loadSettings, SETTINGS_DOC, type MusicLink } from "../siteSettings";
 
 type Section = "stats" | "release" | "links" | "album" | "albumPage" | "orders" | "tickets" | "letters" | "sand";
 
-const SECTION_LABELS: Record<Section, string> = { stats: "유입 분석", release: "곡 홍보", links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록" };
+const SECTION_LABELS: Record<Section, string> = { stats: "유입 분석", release: "디스코그래피", links: "링크", album: "0집 CD", albumPage: "홈페이지 문구", orders: "0집 주문", tickets: "공연 예매", letters: "세로 라이브 · 사연 · 신청곡", sand: "방명록" };
 
 function errorMessage(e: unknown) {
   const code = (e as { code?: string })?.code;
@@ -541,7 +541,7 @@ function Dashboard({ fb }: { fb: FirebaseServices }) {
 
       {section === "stats" && <AnalyticsDashboard fb={fb} />}
 
-      {section === "release" && <ReleaseManager fb={fb} />}
+      {section === "release" && <DiscographyManager fb={fb} />}
       {section === "links" && <LinksManager fb={fb} />}
 
       {section === "album" && <AlbumStockEditor fb={fb} />}
