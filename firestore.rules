@@ -10,6 +10,12 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    // 곡 홍보 1분 미리듣기 MP3 조각 (관리자 '곡 홍보'에서 올림)
+    match /releaseAudio/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /releases/{id} {
       allow read: if true;
       allow write: if isAdmin();
