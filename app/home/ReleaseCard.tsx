@@ -67,51 +67,51 @@ export default function ReleaseCard() {
     }
   };
 
-  const R = 22;
+  const R = 34;
   const C = 2 * Math.PI * R;
 
   return (
-    <div className="release" ref={box}>
-      {(r.cover || hasPreview) && (
-        <button
-          type="button"
-          className={`release-cover${r.cover ? "" : " nocover"}`}
-          onClick={hasPreview ? toggle : undefined}
-          disabled={!hasPreview}
-          aria-label={hasPreview ? (state === "playing" ? "미리듣기 멈춤" : `${r.title} 1분 미리듣기`) : `${r.title} 자켓`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {r.cover && <img src={r.cover} alt="" />}
-          {hasPreview && (
-            <span className={`release-play ${state}`} aria-hidden>
-              <svg viewBox="0 0 52 52" width="52" height="52">
-                <circle cx="26" cy="26" r={R} fill="rgba(0,0,0,.45)" />
-                {state !== "idle" && (
-                  <circle cx="26" cy="26" r={R} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray={C} strokeDashoffset={C * (1 - prog)} transform="rotate(-90 26 26)" />
-                )}
-                {state === "playing" ? (
-                  <g fill="#fff">
-                    <rect x="19" y="17" width="5" height="18" rx="1" />
-                    <rect x="28" y="17" width="5" height="18" rx="1" />
-                  </g>
-                ) : state === "loading" ? (
-                  <circle cx="26" cy="26" r="4" fill="#fff" className="release-dot" />
-                ) : (
-                  <path d="M21 16.5v19l15-9.5z" fill="#fff" />
-                )}
-              </svg>
-            </span>
-          )}
-        </button>
-      )}
-      <a className="release-body" href={r.url} target="_blank" rel="noopener" onClick={() => recordClick("신곡")}>
-        <span className="release-top">
-          {r.label && <span className="release-k">{r.label}</span>}
-          {hasPreview && <span className="release-hint">{state === "idle" ? "자켓을 눌러 1분 미리듣기" : "1분 미리듣기"}</span>}
-        </span>
-        <span className="release-t serif">{r.title || "신곡 듣기"}</span>
-        <span className="release-go">전곡 듣기 →</span>
-      </a>
+    <div className="release grid2" ref={box}>
+      <button
+        type="button"
+        className={`cover release-cover${r.cover ? "" : " nocover"}`}
+        onClick={hasPreview ? toggle : undefined}
+        disabled={!hasPreview}
+        aria-label={hasPreview ? (state === "playing" ? "미리듣기 멈춤" : `${r.title} 1분 미리듣기`) : `${r.title} 자켓`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {r.cover ? <img src={r.cover} alt="" /> : !hasPreview && <span>[자켓 이미지]</span>}
+        {hasPreview && (
+          <span className={`release-play ${state}`} aria-hidden>
+            <svg viewBox="0 0 80 80" width="80" height="80">
+              <circle cx="40" cy="40" r={R} fill="rgba(0,0,0,.45)" />
+              {state !== "idle" && (
+                <circle cx="40" cy="40" r={R} fill="none" stroke="#fff" strokeWidth="3.5" strokeDasharray={C} strokeDashoffset={C * (1 - prog)} transform="rotate(-90 40 40)" />
+              )}
+              {state === "playing" ? (
+                <g fill="#fff">
+                  <rect x="30" y="27" width="7" height="26" rx="1.5" />
+                  <rect x="43" y="27" width="7" height="26" rx="1.5" />
+                </g>
+              ) : state === "loading" ? (
+                <circle cx="40" cy="40" r="6" fill="#fff" className="release-dot" />
+              ) : (
+                <path d="M33 25v30l23-15z" fill="#fff" />
+              )}
+            </svg>
+          </span>
+        )}
+      </button>
+      <div className="col">
+        {r.label && <span className="release-k">{r.label}</span>}
+        <h3 className="release-t serif">{r.title || "신곡"}</h3>
+        {hasPreview && <p className="release-hint">자켓을 누르면 1분 미리 들을 수 있어요.</p>}
+        <div>
+          <a className="btn" href={r.url} target="_blank" rel="noopener" onClick={() => recordClick("신곡")}>
+            전곡 듣기
+          </a>
+        </div>
+      </div>
       <audio
         ref={audio}
         preload="none"
